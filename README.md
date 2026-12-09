@@ -58,6 +58,20 @@ Network N+1 risks: 1, split transactions: 1, shared tables: 1
 
 Loops include `foreach`, `for`, `while`, `do`, LINQ-to-objects lambdas and `Parallel`. `IQueryable` lambdas are not loops, because they turn into SQL. Tables come from EF Core `DbSet` properties, using the `[Table]` name when one is set.
 
+## Dashboard
+
+A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, and the extraction reports.
+
+![Seamline dashboard showing the Shop.Inventory extraction report](docs/images/dashboard.png)
+
+```bash
+cd dashboard
+npm install
+npm run dev
+```
+
+It opens with a sample snapshot of `fixtures/SampleApplication`. Use **Open snapshot folder** to load one of your own from `.seamline/snapshots/<id>/`. Everything runs in the browser, and no code or results leave your machine.
+
 ## Safe mode and `--trust`
 
 Loading a project with MSBuild runs build logic from the repository. Seamline therefore defaults to **safe mode**: it reads project files as XML, compiles sources against the framework reference assemblies, and never evaluates MSBuild or runs source generators. Package types stay unresolved and every edge is capped at `high` confidence.

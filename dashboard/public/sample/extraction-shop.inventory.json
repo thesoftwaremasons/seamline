@@ -1,0 +1,192 @@
+{
+  "schema": "urn:seamline:schema:extraction:0.1.0",
+  "schemaVersion": "0.1.0",
+  "snapshotId": "s_e8921b03cfe5cdb3",
+  "module": "Shop.Inventory",
+  "matchedBy": "project",
+  "summary": {
+    "moduleTypes": 2,
+    "moduleMethods": 3,
+    "inboundCallEdges": 2,
+    "outboundCallEdges": 0,
+    "callsInLoops": 1,
+    "splitTransactions": 1,
+    "sharedTables": 1,
+    "contractTypes": 1
+  },
+  "inbound": [
+    {
+      "caller": "OrderService.Checkout",
+      "callee": "IInventoryService.Reserve",
+      "sites": 1,
+      "inLoop": false,
+      "inTransaction": true
+    },
+    {
+      "caller": "OrderService.PlaceAsync",
+      "callee": "IInventoryService.Reserve",
+      "sites": 1,
+      "inLoop": true,
+      "inTransaction": false
+    }
+  ],
+  "outbound": [],
+  "tables": [
+    {
+      "table": "Products",
+      "moduleReaders": [
+        "InventoryService.Discontinue",
+        "InventoryService.Reserve"
+      ],
+      "moduleWriters": [
+        "InventoryService.Discontinue"
+      ],
+      "outsideReaders": [
+        "OrderService.Quote"
+      ],
+      "outsideWriters": [],
+      "ownership": "shared"
+    },
+    {
+      "table": "stock_items",
+      "moduleReaders": [
+        "InventoryService.Reserve"
+      ],
+      "moduleWriters": [],
+      "outsideReaders": [],
+      "outsideWriters": [],
+      "ownership": "moves_with_module"
+    }
+  ],
+  "contractTypes": [
+    "IInventoryService"
+  ],
+  "findings": [
+    {
+      "id": "f_aa237f609ffc4e0e",
+      "ruleId": "SL-EXT-002",
+      "title": "Transaction would span two services",
+      "category": "distributed",
+      "severity": "critical",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [
+          "n_ee9d43450bd12700",
+          "n_3608772e39a5376c",
+          "n_ba749a7401addc67",
+          "n_0d2eaee95cc263a1",
+          "n_aaac7a03e1d68f58"
+        ],
+        "edges": [
+          "r_2a102e10775587bd",
+          "r_9af7d21b9d75afae",
+          "r_abba6eeea23387a3",
+          "r_e3310ae6961ea0b5"
+        ]
+      },
+      "evidence": [
+        "e_130fd7d1fd11b725",
+        "e_2c857304a4954762",
+        "e_52631854fd1b52c0",
+        "e_5399922a131d7cc1",
+        "e_562654a90aac2fba",
+        "e_68e61fc311aa10c8",
+        "e_7bb0c5b38aed468e",
+        "e_86bcad4041b6c617",
+        "e_ac62a48e151d09bd",
+        "e_ae94dcaa18f85963",
+        "e_c5d0ea1266476e95",
+        "e_e09ce88de04d7b7d",
+        "e_e2c5102304cdf03a",
+        "e_eb30cfc65b3cdfb2",
+        "e_f9f392038d7a0616"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "OrderService.Checkout opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)",
+      "explanation": "One local transaction keeps these changes atomic today. Once part of it lives in another service, a failure between the two halves leaves the data inconsistent unless the workflow is redesigned.",
+      "metrics": {
+        "insideParticipants": 1,
+        "outsideParticipants": 3
+      },
+      "limitations": [
+        "Transactions are recognised by BeginTransaction, TransactionScope, Commit and Complete; ambient or framework-managed transactions are not seen."
+      ],
+      "assumptions": [
+        "Shop.Inventory gets its own database or connection."
+      ],
+      "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
+    },
+    {
+      "id": "f_059c0b28ca7f082b",
+      "ruleId": "SL-EXT-001",
+      "title": "Call inside a loop would become a network N+1",
+      "category": "distributed",
+      "severity": "major",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_6cd74c091220add2",
+          "n_3608772e39a5376c"
+        ],
+        "edges": [
+          "r_b9ee04031c20abca"
+        ]
+      },
+      "evidence": [
+        "e_62e476527ad8db42"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop (src/Shop.Orders/Application/OrderService.cs:26:13)",
+      "explanation": "IInventoryService.Reserve is on the other side of the Shop.Inventory boundary. Today the call is in-process. After extraction every iteration is a network round trip, so latency and failure probability grow with the size of the collection.",
+      "metrics": {
+        "loopDepth": 1,
+        "sites": 1
+      },
+      "limitations": [
+        "Interface calls are attributed to the declared member; the implementation may differ."
+      ],
+      "assumptions": [
+        "The loop runs more than once in production.",
+        "Shop.Inventory is deployed as a separate service."
+      ],
+      "remediation": "Add a batch operation to Shop.Inventory that takes the whole collection, or move the loop behind the boundary."
+    },
+    {
+      "id": "f_f83b36aa614b4f27",
+      "ruleId": "SL-EXT-003",
+      "title": "Table Products is shared across the boundary",
+      "category": "data",
+      "severity": "major",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_e37ad3dd010af1e8"
+        ],
+        "edges": [
+          "r_9fb0f71012c57525",
+          "r_b0a8b30a3a35ea2c",
+          "r_d2acab280b657490",
+          "r_fc7ad553f613ad02"
+        ]
+      },
+      "evidence": [
+        "e_0a9c52e8b464abc1",
+        "e_569f055af5adcc2f",
+        "e_e45041a31a7c6e30",
+        "e_f4e2020640800c7e"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "Shop.Inventory uses Products (writes from InventoryService.Discontinue), and so does the rest of the system (reads from OrderService.Quote)",
+      "explanation": "Only one side writes this table. The other side reads it directly, so it will need an API, a replicated read model or a published event.",
+      "metrics": {
+        "moduleAccessors": 2,
+        "outsideAccessors": 1
+      },
+      "limitations": [
+        "Only EF Core DbSet access is detected. Raw SQL, stored procedures and other data access are not."
+      ],
+      "assumptions": [],
+      "remediation": "Expose Products through the owning service or publish changes as events."
+    }
+  ]
+}

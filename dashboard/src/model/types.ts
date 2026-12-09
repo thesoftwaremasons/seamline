@@ -1,0 +1,163 @@
+export type NodeKind =
+  | 'workspace' | 'solution' | 'project' | 'assembly' | 'namespace' | 'class' | 'interface'
+  | 'method' | 'external_dependency' | 'unresolved_symbol' | 'table'
+
+export type EdgeKind = 'depends_on' | 'references' | 'inherits' | 'implements' | 'calls' | 'reads' | 'writes'
+
+export type Confidence = 'unknown' | 'low' | 'medium' | 'high' | 'certain' | 'asserted'
+
+export type Severity = 'info' | 'minor' | 'major' | 'critical'
+
+export interface SourceLocation {
+  file: string
+  startLine: number
+  startColumn: number
+  endLine: number
+  endColumn: number
+}
+
+export interface GraphNode {
+  id: string
+  kind: NodeKind
+  subkind?: string
+  key: string
+  name: string
+  parentId?: string
+  locations: SourceLocation[]
+  attributes: Record<string, unknown>
+}
+
+export interface CallContext {
+  loopDepth: number
+  loopKinds: string[]
+  transactionScope?: string
+}
+
+export interface Occurrence {
+  location?: SourceLocation
+  evidence: string
+  context?: CallContext
+}
+
+export interface GraphEdge {
+  id: string
+  kind: EdgeKind
+  source: string
+  target: string
+  resolution: 'resolved' | 'ambiguous' | 'unresolved'
+  unresolvedReason?: string
+  confidence: Confidence
+  weight: number
+  attributes: Record<string, unknown>
+  occurrences: Occurrence[]
+}
+
+export interface Evidence {
+  id: string
+  category: string
+  method: string
+  location?: SourceLocation
+  subject: string
+}
+
+export interface GraphDocument {
+  schema: string
+  snapshot: { id: string; root: string }
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  evidence: Evidence[]
+}
+
+export interface Finding {
+  id: string
+  ruleId: string
+  title: string
+  category: string
+  severity: Severity
+  confidence: Confidence
+  subjects: { nodes: string[]; edges: string[] }
+  evidence: string[]
+  message: string
+  explanation: string
+  metrics: Record<string, number>
+  limitations: string[]
+  assumptions: string[]
+  remediation?: string
+}
+
+export interface FindingsDocument {
+  snapshotId: string
+  findings: Finding[]
+}
+
+export interface Coverage {
+  snapshotId: string
+  mode: 'safe' | 'trusted'
+  projects: { total: number; loaded: number; failed: { project: string; reason: string }[] }
+  documents: { total: number; analyzed: number; generated: number }
+  compilationErrors: number
+  references: { total: number; resolved: number; unresolved: number; resolvedRatio: number; unresolvedByReason: Record<string, number> }
+  limitations: string[]
+}
+
+export interface ComponentMetrics {
+  id: string
+  name: string
+  afferentCoupling: number
+  efferentCoupling: number
+  instability: number
+  abstractness: number
+  distanceFromMainSequence: number
+  types: number
+}
+
+export interface MetricsDocument {
+  projects: ComponentMetrics[]
+  namespaces: ComponentMetrics[]
+  types: { id: string; name: string; fanIn: number; fanOut: number }[]
+}
+
+export interface BoundaryCall {
+  caller: string
+  callee: string
+  sites: number
+  inLoop: boolean
+  inTransaction: boolean
+}
+
+export interface TableUsage {
+  table: string
+  moduleReaders: string[]
+  moduleWriters: string[]
+  outsideReaders: string[]
+  outsideWriters: string[]
+  ownership: 'shared' | 'moves_with_module' | 'stays'
+}
+
+export interface ExtractionReport {
+  module: string
+  matchedBy: 'project' | 'namespace'
+  summary: {
+    moduleTypes: number
+    moduleMethods: number
+    inboundCallEdges: number
+    outboundCallEdges: number
+    callsInLoops: number
+    splitTransactions: number
+    sharedTables: number
+    contractTypes: number
+  }
+  inbound: BoundaryCall[]
+  outbound: BoundaryCall[]
+  tables: TableUsage[]
+  contractTypes: string[]
+  findings: Finding[]
+}
+
+export interface Snapshot {
+  graph: GraphDocument
+  findings: FindingsDocument
+  coverage: Coverage
+  metrics?: MetricsDocument
+  extractions: ExtractionReport[]
+}

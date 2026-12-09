@@ -1,0 +1,285 @@
+{
+  "schema": "urn:seamline:schema:findings:0.1.0",
+  "schemaVersion": "0.1.0",
+  "snapshotId": "s_e8921b03cfe5cdb3",
+  "findings": [
+    {
+      "id": "f_1f6de09d9afc9d4e",
+      "ruleId": "SL-CYCLE-001",
+      "title": "Namespace dependency cycle (3 members)",
+      "category": "structure",
+      "severity": "major",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_0cbab5855dbb25f2",
+          "n_1ba252d56848370a",
+          "n_62e7113d34c65167"
+        ],
+        "edges": [
+          "r_0e700ba4833bfd97",
+          "r_6fe12395426bc2ce",
+          "r_7563c2f85f5ae545",
+          "r_c3157e951b883085",
+          "r_ce8ed9185f355b3c"
+        ]
+      },
+      "evidence": [
+        "e_2369e88ae005f7c4",
+        "e_daa7b6bf38bebaf5",
+        "e_fb332d2dceb76ad2",
+        "e_fcd52be7aef7f909",
+        "e_fd5ab4c61b445556"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "Shop.Customers.Notifications → Shop.Customers.Profiles → Shop.Customers.Loyalty → Shop.Customers.Notifications",
+      "explanation": "Each namespace in this cycle depends, directly or transitively, on every other one, so none of them can be changed, tested or extracted independently.",
+      "metrics": {
+        "cycleSize": 3,
+        "edgeCount": 3,
+        "underlyingEdges": 5
+      },
+      "limitations": [
+        "Interface and virtual calls are linked to the declared member only."
+      ],
+      "assumptions": []
+    },
+    {
+      "id": "f_d0321733efe664e0",
+      "ruleId": "SL-CYCLE-001",
+      "title": "Namespace dependency cycle (2 members)",
+      "category": "structure",
+      "severity": "major",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_93ec99bec574174f",
+          "n_e28308ddc8ff2cb9"
+        ],
+        "edges": [
+          "r_1263bca0f4e7d4e5",
+          "r_1fb1f6e5b10fcd25",
+          "r_41c2349c9163c93e",
+          "r_4a26eea7b9f6d305",
+          "r_67207916cd1ce234",
+          "r_8ba9657a6cfb61c3",
+          "r_967e533cd214dd73",
+          "r_b1f090c8b1f11a30",
+          "r_b9510d24e8ad2105",
+          "r_bd57288871a3e927",
+          "r_c488df6c339ff643",
+          "r_d830890e8e25234a",
+          "r_dbe0b3adeac3206e",
+          "r_ee16f3f3dd315d6e",
+          "r_f3a81423c8057baf",
+          "r_faffba54e264245b"
+        ]
+      },
+      "evidence": [
+        "e_1ed811b08b9919e4",
+        "e_256dbbcc3401c014",
+        "e_2c857304a4954762",
+        "e_30aeee9b4a644506",
+        "e_47aa051e619ba0fe",
+        "e_5399922a131d7cc1",
+        "e_68e61fc311aa10c8",
+        "e_86bcad4041b6c617",
+        "e_88c17af74abd3d94",
+        "e_89c90e113b8c2546",
+        "e_91c3d50b89fe66e2",
+        "e_957312ab6ad72692",
+        "e_a2afec13c3c01b5d",
+        "e_a74ccabeb84f9d9f",
+        "e_ac62a48e151d09bd",
+        "e_bd5c4d6b2b2e7ff7",
+        "e_d17df3bd4347a93b",
+        "e_e2c5102304cdf03a",
+        "e_e4ca1c79b85d6fc0",
+        "e_eb30cfc65b3cdfb2",
+        "e_f9f392038d7a0616"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "Shop.Orders.Application → Shop.Orders.Domain → Shop.Orders.Application",
+      "explanation": "Each namespace in this cycle depends, directly or transitively, on every other one, so none of them can be changed, tested or extracted independently.",
+      "metrics": {
+        "cycleSize": 2,
+        "edgeCount": 2,
+        "underlyingEdges": 16
+      },
+      "limitations": [
+        "Interface and virtual calls are linked to the declared member only."
+      ],
+      "assumptions": []
+    },
+    {
+      "id": "f_d3a443fe4f062534",
+      "ruleId": "SL-COV-002",
+      "title": "60% of references in Shop.Broken are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_c86e75f1f7870e86"
+        ],
+        "edges": [
+          "r_25b2bfea7924d4fd",
+          "r_b5cca77df1e00538",
+          "r_f11c4185c00b5970"
+        ]
+      },
+      "evidence": [
+        "e_18b4bd8f8d1e44a7",
+        "e_98ee1498da8acc8b",
+        "e_9c9389b6609f586f"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "3 of 5 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 5,
+        "unresolvedRatio": 0.6
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_0c7bd7d46f56d86d",
+      "ruleId": "SL-CYCLE-002",
+      "title": "Type dependency cycle (3 members)",
+      "category": "structure",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_195806c90a78062d",
+          "n_67f68a64ae09cec7",
+          "n_824911ce223d888a"
+        ],
+        "edges": [
+          "r_0e700ba4833bfd97",
+          "r_6fe12395426bc2ce",
+          "r_7563c2f85f5ae545",
+          "r_c3157e951b883085",
+          "r_ce8ed9185f355b3c"
+        ]
+      },
+      "evidence": [
+        "e_2369e88ae005f7c4",
+        "e_daa7b6bf38bebaf5",
+        "e_fb332d2dceb76ad2",
+        "e_fcd52be7aef7f909",
+        "e_fd5ab4c61b445556"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "LoyaltyAccount → LoyaltyNotifier → CustomerProfile → LoyaltyAccount",
+      "explanation": "Each type in this cycle depends, directly or transitively, on every other one, so none of them can be changed, tested or extracted independently.",
+      "metrics": {
+        "cycleSize": 3,
+        "edgeCount": 3,
+        "underlyingEdges": 5
+      },
+      "limitations": [
+        "Interface and virtual calls are linked to the declared member only."
+      ],
+      "assumptions": []
+    },
+    {
+      "id": "f_83931e1565978fa6",
+      "ruleId": "SL-CYCLE-002",
+      "title": "Type dependency cycle (3 members)",
+      "category": "structure",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_cb44a8c8af16eb19",
+          "n_d413fdb36db2bae2",
+          "n_e9910c1ccf6e1578"
+        ],
+        "edges": [
+          "r_1263bca0f4e7d4e5",
+          "r_41c2349c9163c93e",
+          "r_5ea97981ea83670d",
+          "r_8ba9657a6cfb61c3",
+          "r_a63ab42c260626c1",
+          "r_a88eb5c39af2b8fe",
+          "r_bcab8d14d8707e06",
+          "r_bd57288871a3e927"
+        ]
+      },
+      "evidence": [
+        "e_107778bb7ff76a4a",
+        "e_2a035435a8677db4",
+        "e_370fe2ed443ca0f3",
+        "e_86df14177fb1e061"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "Order → OrderLine → Order",
+      "explanation": "Each type in this cycle depends, directly or transitively, on every other one, so none of them can be changed, tested or extracted independently.",
+      "metrics": {
+        "cycleSize": 3,
+        "edgeCount": 4,
+        "underlyingEdges": 8
+      },
+      "limitations": [
+        "Interface and virtual calls are linked to the declared member only."
+      ],
+      "assumptions": []
+    },
+    {
+      "id": "f_b4749242300ac868",
+      "ruleId": "SL-DYN-001",
+      "title": "PluginLoader.Load calls code through reflection",
+      "category": "structure",
+      "severity": "info",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [
+          "n_b27784a71a37d4db"
+        ],
+        "edges": [
+          "r_cc269bacc15eea8c"
+        ]
+      },
+      "evidence": [
+        "e_aaf6599abc5001e2"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "PluginLoader.Load → reflection:System.Activator.CreateInstance",
+      "explanation": "The call target is chosen at runtime, so this dependency is invisible to static analysis and to every metric built on it.",
+      "metrics": {
+        "sites": 1
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_cfd090884f37c0fe",
+      "ruleId": "SL-DYN-001",
+      "title": "PluginLoader.Describe calls code through dynamic dispatch",
+      "category": "structure",
+      "severity": "info",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [
+          "n_a2ce4ca5fc5c5275"
+        ],
+        "edges": [
+          "r_0b7bf934b208a807"
+        ]
+      },
+      "evidence": [
+        "e_6ea7e9f73fb2b190"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "PluginLoader.Describe → dynamic:plugin.Describe",
+      "explanation": "The call target is chosen at runtime, so this dependency is invisible to static analysis and to every metric built on it.",
+      "metrics": {
+        "sites": 1
+      },
+      "limitations": [],
+      "assumptions": []
+    }
+  ]
+}
