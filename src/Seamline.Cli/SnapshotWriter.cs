@@ -7,8 +7,6 @@ using Seamline.Migration;
 
 namespace Seamline.Cli;
 
-internal sealed record Manifest(string SnapshotId, string Input, string Mode, DateTimeOffset CreatedAt, string Status, IReadOnlyList<string> Files);
-
 internal static class SnapshotWriter
 {
     public static async Task<string> WriteAsync(string outputRoot, string input, AnalysisResult result, FindingsDocument findings, IReadOnlyList<ExtractionReport> extractions, CancellationToken cancellationToken)
@@ -30,7 +28,7 @@ internal static class SnapshotWriter
             await WriteJsonAsync(Path.Combine(directory, name), content, cancellationToken).ConfigureAwait(false);
         }
 
-        var manifest = new Manifest(result.Snapshot.Id, input, result.Coverage.Mode, DateTimeOffset.UtcNow, "complete", [.. files.Select(f => f.Name)]);
+        var manifest = new SnapshotManifest(result.Snapshot.Id, input, result.Coverage.Mode, DateTimeOffset.UtcNow, "complete", [.. files.Select(f => f.Name)]);
         await WriteJsonAsync(Path.Combine(directory, "manifest.json"), manifest, cancellationToken).ConfigureAwait(false);
         await WriteJsonAsync(Path.Combine(outputRoot, "latest.json"), new { result.Snapshot.Id, Path = $"snapshots/{result.Snapshot.Id}" }, cancellationToken).ConfigureAwait(false);
         return directory;

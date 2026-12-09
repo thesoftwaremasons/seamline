@@ -11,5 +11,6 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="5.0.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="QuikGraph" Version="2.5.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
   </ItemGroup>
 </Project>

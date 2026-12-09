@@ -17,13 +17,15 @@ dotnet run --project src/Seamline.Cli -- analyze fixtures/SampleApplication
 ```
 
 ```text
-Projects: 7 loaded, 0 failed
-References resolved: 87.8% (36 of 41)
-Graph: 94 nodes, 73 edges
+Safe mode: MSBuild was not evaluated and no repository code ran. Re-run with --trust for full analysis.
+Projects: 8 loaded, 0 failed
+References resolved: 91.5% (54 of 59)
+Graph: 129 nodes, 116 edges
 
 │ major │ SL-CYCLE-001 │ Namespace dependency cycle (2 members): Shop.Orders.Application → Shop.Orders.Domain → Shop.Orders.Application │
-│ minor │ SL-CYCLE-002 │ Type dependency cycle (3 members): Order → OrderLine → Order                                                  │
-│ info  │ SL-DYN-001   │ PluginLoader.Load calls code through reflection                                                               │
+│ major │ SL-DATA-001  │ Database query inside a loop: InventoryService.Available reads stock_items inside a foreach loop               │
+│ minor │ SL-CYCLE-002 │ Type dependency cycle (3 members): Order → OrderLine → Order                                                   │
+│ info  │ SL-DYN-001   │ PluginLoader.Load calls code through reflection                                                                │
 ```
 
 ## Extraction impact
@@ -71,6 +73,38 @@ npm run dev
 ```
 
 It opens with a sample snapshot of `fixtures/SampleApplication`. Use **Open snapshot folder** to load one of your own from `.seamline/snapshots/<id>/`. Everything runs in the browser, and no code or results leave your machine.
+
+## Use it from an AI agent (MCP)
+
+`seamline mcp` serves saved snapshots over the [Model Context Protocol](https://modelcontextprotocol.io/) on stdio, so a coding agent can ask architecture questions and get answers backed by source locations instead of guessing from the files it happened to open.
+
+The server is read-only. It never analyzes, builds or changes code: it reads the snapshots that `seamline analyze` wrote. Run the analysis yourself, then point your agent at the folder:
+
+```json
+{
+  "mcpServers": {
+    "seamline": {
+      "command": "seamline",
+      "args": ["mcp", "/path/to/your/repo"]
+    }
+  }
+}
+```
+
+From a clone of this repository, use `"command": "dotnet"` with `"args": ["run", "--project", "src/Seamline.Cli", "--", "mcp", "/path/to/your/repo"]`.
+
+| Tool | Answers |
+|---|---|
+| `get_overview` | How much of the code was analysed and resolved, graph size, findings by rule, coupling per project |
+| `list_findings`, `get_finding` | Cycles, N+1 queries, dynamic calls and coverage gaps, with evidence, assumptions and remediation |
+| `find_nodes` | The exact id or name of a project, namespace, type, method or table |
+| `get_dependencies` | What an element uses or is used by, rolled up to its own level |
+| `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
+| `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
+| `assess_extraction` | What breaks if a project or namespace becomes its own service |
+| `list_snapshots` | Snapshots available, newest first |
+
+Every tool takes an optional `snapshot` id and defaults to the latest one.
 
 ## Safe mode and `--trust`
 
@@ -129,7 +163,8 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
-| `Seamline.Cli` | The `seamline` command |
+| `Seamline.Mcp` | Read-only MCP server over saved snapshots |
+| `Seamline.Cli` | The `seamline` command: `analyze` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

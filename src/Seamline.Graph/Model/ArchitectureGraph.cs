@@ -83,6 +83,28 @@ public sealed class ArchitectureGraph
 
     public void AddEvidence(Evidence evidence) => _evidence.TryAdd(evidence.Id, evidence);
 
+    public static ArchitectureGraph Restore(IEnumerable<Node> nodes, IEnumerable<Edge> edges, IEnumerable<Evidence> evidence)
+    {
+        var graph = new ArchitectureGraph();
+        foreach (var node in nodes)
+        {
+            graph._nodes.Add(node.Id, node);
+            graph._nodesByKey.TryAdd(CompositeKey(node.Kind, node.Key), node);
+        }
+
+        foreach (var edge in edges)
+        {
+            graph._edges.Add(edge.Id, edge);
+        }
+
+        foreach (var item in evidence)
+        {
+            graph._evidence.TryAdd(item.Id, item);
+        }
+
+        return graph;
+    }
+
     public IEnumerable<Node> Ancestors(Node node)
     {
         var current = node;

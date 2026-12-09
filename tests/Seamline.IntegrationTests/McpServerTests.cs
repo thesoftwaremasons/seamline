@@ -1,0 +1,178 @@
+using System.IO.Pipelines;
+using System.Text.Json;
+using Seamline.Analysis.DotNet;
+using Seamline.Cli;
+using Seamline.Findings;
+using Seamline.Graph.Model;
+using Seamline.Mcp;
+using Seamline.Migration;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+namespace Seamline.IntegrationTests;
+
+public sealed class SnapshotFixture : IAsyncLifetime
+{
+    public string Root { get; } = Path.Combine(Path.GetTempPath(), "seamline-mcp-" + Guid.NewGuid().ToString("N"));
+
+    public AnalysisResult Result { get; private set; } = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
+        Result = result;
+        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings, [], CancellationToken.None);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Directory.Delete(Root, recursive: true);
+        return ValueTask.CompletedTask;
+    }
+}
+
+public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<SnapshotFixture>, IAsyncDisposable
+{
+    private readonly Pipe _toServer = new();
+    private readonly Pipe _toClient = new();
+    private readonly CancellationTokenSource _stop = new();
+    private McpServer? _server;
+    private McpClient? _client;
+    private Task? _running;
+
+    [Fact]
+    public async Task Every_tool_is_declared_read_only_and_closed_world()
+    {
+        var client = await ConnectAsync();
+
+        var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            tools.Select(t => t.Name).Order(StringComparer.Ordinal));
+        Assert.All(tools, t =>
+        {
+            Assert.True(t.ProtocolTool.Annotations?.ReadOnlyHint);
+            Assert.False(t.ProtocolTool.Annotations?.DestructiveHint);
+            Assert.False(t.ProtocolTool.Annotations?.OpenWorldHint);
+        });
+    }
+
+    [Fact]
+    public void Restored_graph_matches_the_analysed_graph()
+    {
+        var restored = new SnapshotStore(snapshot.Root).Load().Graph;
+
+        Assert.Equal(snapshot.Result.Graph.Nodes.Count, restored.Nodes.Count);
+        Assert.Equal(snapshot.Result.Graph.Edges.Count, restored.Edges.Count);
+        Assert.Equal(snapshot.Result.Graph.Evidence.Count, restored.Evidence.Count);
+        Assert.True(Assert.IsType<long>(restored.Nodes.Single(n => n.Kind == NodeKind.Project && n.Name == "Shop.Broken").Attributes["compilationErrors"]) > 0);
+        Assert.Equal(true, restored.Node("OrderService.PlaceAsync").Attributes["isAsync"]);
+    }
+
+    [Fact]
+    public async Task Overview_reports_coverage_and_findings()
+    {
+        using var overview = await CallAsync("get_overview", []);
+
+        var root = overview.RootElement;
+        Assert.Equal(snapshot.Result.Snapshot.Id, root.GetProperty("snapshot").GetProperty("id").GetString());
+        Assert.Equal("8/8", root.GetProperty("coverage").GetProperty("projectsLoaded").GetString());
+        Assert.True(root.GetProperty("findings").GetProperty("byRule").TryGetProperty("SL-CYCLE-002", out _));
+    }
+
+    [Fact]
+    public async Task Extraction_from_a_saved_snapshot_matches_live_analysis()
+    {
+        var graph = snapshot.Result.Graph;
+        var live = ExtractionImpactAnalyzer.Analyze(graph, ModuleBoundary.Resolve(graph, "Shop.Inventory")!, snapshot.Result.Snapshot.Id);
+
+        using var report = await CallAsync("assess_extraction", new() { ["module"] = "Shop.Inventory" });
+        var ids = report.RootElement.GetProperty("findings").EnumerateArray().Select(f => f.GetProperty("id").GetString()).ToList();
+
+        Assert.Equal(live.Findings.Select(f => f.Id), ids);
+        Assert.Contains(live.Findings, f => f.RuleId == "SL-EXT-001");
+
+        using var detail = await CallAsync("get_finding", new() { ["id"] = live.Findings.First(f => f.RuleId == "SL-EXT-001").Id });
+        Assert.False(string.IsNullOrEmpty(detail.RootElement.GetProperty("remediation").GetString()));
+        Assert.NotEmpty(detail.RootElement.GetProperty("evidence").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Explain_dependency_lists_the_looped_call_site()
+    {
+        using var explanation = await CallAsync("explain_dependency", new() { ["from"] = "Shop.Orders", ["to"] = "Shop.Inventory" });
+
+        var sites = explanation.RootElement.GetProperty("edges").EnumerateArray().SelectMany(e => e.GetProperty("sites").EnumerateArray()).ToList();
+        Assert.Contains(sites, s => s.TryGetProperty("loopDepth", out var depth) && depth.GetInt32() > 0 && s.GetProperty("location").GetString()!.StartsWith("src/Shop.Orders/", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Project_dependencies_roll_up_to_projects()
+    {
+        using var dependencies = await CallAsync("get_dependencies", new() { ["node"] = "Shop.Orders" });
+
+        var kinds = dependencies.RootElement.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("node").GetProperty("kind").GetString()).Distinct().ToList();
+        Assert.DoesNotContain("method", kinds);
+        Assert.Contains(dependencies.RootElement.GetProperty("dependencies").EnumerateArray(), d => d.GetProperty("node").GetProperty("name").GetString() == "Shop.Inventory");
+    }
+
+    [Fact]
+    public async Task Unknown_names_are_reported_as_tool_errors()
+    {
+        var client = await ConnectAsync();
+
+        var result = await client.CallToolAsync("get_dependencies", new Dictionary<string, object?> { ["node"] = "Nowhere" }, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsError);
+        Assert.Contains("find_nodes", Text(result), StringComparison.Ordinal);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _stop.CancelAsync();
+        if (_running is not null)
+        {
+            await Task.WhenAny(_running, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        }
+
+        if (_client is not null)
+        {
+            await _client.DisposeAsync();
+        }
+
+        if (_server is not null)
+        {
+            await _server.DisposeAsync();
+        }
+
+        _stop.Dispose();
+    }
+
+    private async Task<JsonDocument> CallAsync(string tool, Dictionary<string, object?> arguments)
+    {
+        var client = await ConnectAsync();
+        var result = await client.CallToolAsync(tool, arguments, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.NotEqual(true, result.IsError);
+        return JsonDocument.Parse(Text(result));
+    }
+
+    private async Task<McpClient> ConnectAsync()
+    {
+        if (_client is not null)
+        {
+            return _client;
+        }
+
+        var options = SeamlineServer.Options(new SnapshotStore(snapshot.Root));
+        _server = McpServer.Create(new StreamServerTransport(_toServer.Reader.AsStream(), _toClient.Writer.AsStream()), options);
+        _running = _server.RunAsync(_stop.Token);
+        _client = await McpClient.CreateAsync(
+            new StreamClientTransport(_toServer.Writer.AsStream(), _toClient.Reader.AsStream()),
+            cancellationToken: TestContext.Current.CancellationToken);
+        return _client;
+    }
+
+    private static string Text(CallToolResult result) => Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
+}

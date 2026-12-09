@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Seamline.Graph.Model;
 
 namespace Seamline.Graph.Serialization;
@@ -23,6 +24,40 @@ public sealed record GraphDocument(
         [.. graph.Nodes.OrderBy(n => n.Id, StringComparer.Ordinal)],
         [.. graph.Edges.OrderBy(e => e.Id, StringComparer.Ordinal).Select(Normalize)],
         [.. graph.Evidence.OrderBy(e => e.Id, StringComparer.Ordinal)]);
+
+    public ArchitectureGraph ToGraph()
+    {
+        foreach (var node in Nodes)
+        {
+            Unwrap(node.Attributes);
+        }
+
+        foreach (var edge in Edges)
+        {
+            Unwrap(edge.Attributes);
+        }
+
+        return ArchitectureGraph.Restore(Nodes, Edges, Evidence);
+    }
+
+    private static void Unwrap(SortedDictionary<string, object> attributes)
+    {
+        foreach (var (name, value) in attributes.ToList())
+        {
+            if (value is JsonElement element)
+            {
+                attributes[name] = element.ValueKind switch
+                {
+                    JsonValueKind.True => true,
+                    JsonValueKind.False => false,
+                    JsonValueKind.String => element.GetString()!,
+                    JsonValueKind.Number when element.TryGetInt64(out var whole) => whole,
+                    JsonValueKind.Number => element.GetDouble(),
+                    _ => element.Clone(),
+                };
+            }
+        }
+    }
 
     private static Edge Normalize(Edge edge)
     {
