@@ -20,6 +20,10 @@ var extract = new Option<string[]>("--extract")
 {
     Description = "A project or namespace to assess as a future service. Reports calls that would become network N+1s, transactions that would split, and shared tables. Repeatable.",
 };
+var assume = new Option<string[]>("--assume")
+{
+    Description = "Override a distributed-systems assumption used by --extract, as key=value. Keys: rtt (ms, default 2), rtt-p99 (ms, 25), loop-iterations (10), availability (99.95%), call-failure-rate (0.01%), latency-budget (ms, 100), availability-target (99.9%). Repeatable.",
+};
 var format = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
 format.AcceptOnlyFromAmong("text", "json");
 
@@ -30,6 +34,7 @@ var analyze = new Command("analyze", "Analyze a .NET solution and write a snapsh
     fetchPackages,
     output,
     extract,
+    assume,
     format,
 };
 analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
@@ -38,6 +43,7 @@ analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
     result.GetValue(fetchPackages),
     result.GetValue(output),
     result.GetValue(extract) ?? [],
+    result.GetValue(assume) ?? [],
     result.GetValue(format) == "json",
     cancellationToken));
 

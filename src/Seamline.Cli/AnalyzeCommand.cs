@@ -1,17 +1,30 @@
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
+using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
 using Spectre.Console;
+using static System.FormattableString;
 
 namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, bool json, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool json, CancellationToken cancellationToken)
     {
+        NetworkAssumptions assumptions;
+        try
+        {
+            assumptions = NetworkAssumptions.Parse(assume);
+        }
+        catch (ArgumentException ex)
+        {
+            await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
+            return ExitCodes.UsageError;
+        }
+
         var input = InputResolver.Resolve(path, out var error);
         if (input is null)
         {
@@ -33,7 +46,7 @@ internal static class AnalyzeCommand
                     return ExitCodes.UsageError;
                 }
 
-                extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id));
+                extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
             }
 
             var outputRoot = output ?? Path.Combine(Path.GetDirectoryName(input)!, ".seamline");
@@ -116,6 +129,10 @@ internal static class AnalyzeCommand
         AnsiConsole.Write(new Rule($"Extraction impact: {Markup.Escape(report.Module)}").LeftJustified());
         AnsiConsole.MarkupLine($"{s.ModuleTypes} types, {s.ModuleMethods} methods. Calls in: [bold]{s.InboundCallEdges}[/], calls out: [bold]{s.OutboundCallEdges}[/], contract types: [bold]{s.ContractTypes}[/]");
         AnsiConsole.MarkupLine($"Network N+1 risks: [bold]{s.CallsInLoops}[/], split transactions: [bold]{s.SplitTransactions}[/], shared tables: [bold]{s.SharedTables}[/]");
+        var d = report.Distributed;
+        var a = d.Assumptions;
+        AnsiConsole.MarkupLine(Invariant($"If it is down: [bold]{d.BlastRadius.FailingEntryPoints}[/] of {d.BlastRadius.EntryPoints} entry points fail ({d.BlastRadius.Share * 100:0}%). Worst added latency: [bold]{s.WorstAddedLatencyMs:0.#} ms[/]. Worst path availability: [bold]{s.WorstAvailability * 100:0.###}%[/]"));
+        AnsiConsole.MarkupLine(Invariant($"[grey]Assuming {a.RoundTripMs:0.##} ms per round trip (p99 {a.RoundTripP99Ms:0.##} ms), {a.LoopIterations} loop iterations, {a.ServiceAvailability * 100:0.###}% service availability, {a.CallFailureRate * 100:0.###}% call failures. Change with --assume.[/]"));
 
         foreach (var finding in report.Findings)
         {

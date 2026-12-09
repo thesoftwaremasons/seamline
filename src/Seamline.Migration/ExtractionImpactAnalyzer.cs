@@ -1,3 +1,4 @@
+using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 
@@ -7,7 +8,9 @@ public static class ExtractionImpactAnalyzer
 {
     private static readonly HashSet<EdgeKind> StructuralKinds = [EdgeKind.Calls, EdgeKind.References, EdgeKind.Inherits, EdgeKind.Implements];
 
-    public static ExtractionReport Analyze(ArchitectureGraph graph, ModuleBoundary module, string snapshotId)
+    public const string Remainder = "monolith";
+
+    public static ExtractionReport Analyze(ArchitectureGraph graph, ModuleBoundary module, string snapshotId, NetworkAssumptions? assumptions = null)
     {
         var codeEdges = graph.Edges
             .Where(e => e.Resolution == Resolution.Resolved && StructuralKinds.Contains(e.Kind) && module.IsCode(e.Source) && module.IsCode(e.Target))
@@ -28,6 +31,14 @@ public static class ExtractionImpactAnalyzer
             findings.Add(circular);
         }
 
+        var distributed = DistributedImpactAnalyzer.Analyze(
+            graph,
+            id => module.IsCode(id) ? (module.Contains(id) ? module.Name : Remainder) : null,
+            module.Name,
+            module.Name,
+            assumptions ?? NetworkAssumptions.Default);
+        findings.AddRange(distributed.Findings);
+
         findings = [.. findings.OrderByDescending(f => f.Severity).ThenBy(f => f.RuleId, StringComparer.Ordinal).ThenBy(f => f.Id, StringComparer.Ordinal)];
 
         var moduleNodes = graph.Nodes.Where(n => module.Contains(n.Id)).ToList();
@@ -39,7 +50,11 @@ public static class ExtractionImpactAnalyzer
             findings.Count(f => f.RuleId == "SL-EXT-001"),
             findings.Count(f => f.RuleId == "SL-EXT-002"),
             tables.Count(t => t.Usage.Ownership == "shared"),
-            contracts.Count);
+            contracts.Count,
+            distributed.AffectedEntryPoints,
+            distributed.BlastRadius.Share,
+            distributed.Entries.Select(e => e.AddedLatencyP50Ms).DefaultIfEmpty(0).Max(),
+            distributed.Entries.Select(e => e.Availability).DefaultIfEmpty(1).Min());
 
         return new ExtractionReport(
             $"urn:seamline:schema:extraction:{ExtractionReport.Version}",
@@ -52,7 +67,8 @@ public static class ExtractionImpactAnalyzer
             [.. outbound.Select(e => ToBoundaryCall(graph, e))],
             [.. tables.Select(t => t.Usage)],
             contracts,
-            findings);
+            findings,
+            distributed);
     }
 
     private static bool IsOperation(Node node) => node.Kind == NodeKind.Method && node.Subkind == "method";

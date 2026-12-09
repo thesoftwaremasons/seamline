@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Seamline.Analysis.DotNet/Seamline.Analysis.DotNet.csproj" />
     <Project Path="src/Seamline.Cli/Seamline.Cli.csproj" />
+    <Project Path="src/Seamline.Distributed/Seamline.Distributed.csproj" />
     <Project Path="src/Seamline.Findings/Seamline.Findings.csproj" />
     <Project Path="src/Seamline.Graph/Seamline.Graph.csproj" />
     <Project Path="src/Seamline.Mcp/Seamline.Mcp.csproj" />

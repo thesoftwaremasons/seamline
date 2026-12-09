@@ -49,16 +49,50 @@ The report also lists the inbound and outbound calls, the tables that move with 
 
 ```text
 ── Extraction impact: Shop.Inventory ──────────────────────────────────
-2 types, 3 methods. Calls in: 2, calls out: 0, contract types: 1
-Network N+1 risks: 1, split transactions: 1, shared tables: 1
+2 types, 4 methods. Calls in: 3, calls out: 0, contract types: 1
+Network N+1 risks: 1, split transactions: 2, shared tables: 1
+If it is down: 3 of 10 entry points fail (30%). Worst added latency: 20 ms. Worst path availability: 99.85%
   critical SL-EXT-002 OrderService.Checkout opens a transaction covering IInventoryService.Reserve
            (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)
+  major    SL-DIST-002 Program.<Main>$ would succeed 99.85% of the time, below the 99.9% target
+  major    SL-DIST-003 If Shop.Inventory is down, 3 of 10 entry points outside it (30%) fail
   major    SL-EXT-001 OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop
   major    SL-EXT-003 Shop.Inventory uses Products (writes from InventoryService.Discontinue),
            and so does the rest of the system (reads from OrderService.Quote)
 ```
 
 Loops include `foreach`, `for`, `while`, `do`, LINQ-to-objects lambdas and `Parallel`. `IQueryable` lambdas are not loops, because they turn into SQL. Tables come from EF Core `DbSet` properties, using the `[Table]` name when one is set.
+
+### Distributed impact
+
+An in-process call costs nanoseconds and never fails on its own. Across a network, each call costs a round trip and can fail. For every entry point (an operation with no in-process callers, such as a controller action, handler or job), Seamline walks the call graph through the proposed cut and estimates:
+
+- **Remote calls and sequential round trips per request.** Loops multiply them, including loops in callers further up the chain. A `Parallel` loop makes the calls but only waits once.
+- **Added latency**, at p50 and as a p99 upper bound.
+- **Availability of the request path**: the product of each service it depends on and each call it makes.
+- **Blast radius**: how many entry points outside the new service fail when it is down.
+
+| Rule | What it finds |
+|---|---|
+| `SL-DIST-001` | An entry point whose added latency would exceed the budget |
+| `SL-DIST-002` | A request path whose availability would fall below the target |
+| `SL-DIST-003` | Entry points elsewhere that would fail with the new service. Critical at half or more |
+
+These are estimates from a model, not measurements, and every report states its assumptions. Change them with `--assume`:
+
+```bash
+seamline analyze MySolution.sln --extract Shop.Inventory --assume rtt=5ms --assume loop-iterations=50
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rtt` | 2 ms | Network round trip at p50 |
+| `rtt-p99` | 25 ms | Network round trip at p99 |
+| `loop-iterations` | 10 | How many times each loop runs |
+| `availability` | 99.95% | Availability of each service |
+| `call-failure-rate` | 0.01% | Chance that a single call fails |
+| `latency-budget` | 100 ms | Added latency that raises `SL-DIST-001` |
+| `availability-target` | 99.9% | Path availability below which `SL-DIST-002` is raised |
 
 ## Dashboard
 
@@ -101,7 +135,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `get_dependencies` | What an element uses or is used by, rolled up to its own level |
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
-| `assess_extraction` | What breaks if a project or namespace becomes its own service |
+| `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
 | `list_snapshots` | Snapshots available, newest first |
 
 Every tool takes an optional `snapshot` id and defaults to the latest one.
@@ -162,6 +196,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Graph` | Language-neutral graph model, stable ids, deterministic JSON, Tarjan SCC, roll-ups and coupling metrics |
 | `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
+| `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
 | `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
 | `Seamline.Cli` | The `seamline` command: `analyze` and `mcp` |

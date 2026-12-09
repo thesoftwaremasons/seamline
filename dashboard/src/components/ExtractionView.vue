@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ExtractionReport } from '../model/types'
 import SeverityBadge from './SeverityBadge.vue'
+import DistributedImpactView from './DistributedImpactView.vue'
 
 defineProps<{ report: ExtractionReport; selected: string | null }>()
 const emit = defineEmits<{ select: [id: string] }>()
@@ -27,6 +28,8 @@ const ownership = { shared: 'Shared', moves_with_module: 'Moves with module', st
         </button>
       </li>
     </ul>
+
+    <DistributedImpactView v-if="report.distributed" :impact="report.distributed" :service="report.module" />
 
     <div class="grid">
       <section>

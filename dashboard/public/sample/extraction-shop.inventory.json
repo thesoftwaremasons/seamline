@@ -1,6 +1,6 @@
 {
-  "schema": "urn:seamline:schema:extraction:0.1.0",
-  "schemaVersion": "0.1.0",
+  "schema": "urn:seamline:schema:extraction:0.2.0",
+  "schemaVersion": "0.2.0",
   "snapshotId": "s_f826d74739d0e050",
   "module": "Shop.Inventory",
   "matchedBy": "project",
@@ -12,7 +12,11 @@
     "callsInLoops": 1,
     "splitTransactions": 2,
     "sharedTables": 1,
-    "contractTypes": 1
+    "contractTypes": 1,
+    "affectedEntryPoints": 3,
+    "blastRadius": 0.3,
+    "worstAddedLatencyMs": 20,
+    "worstAvailability": 0.998501
   },
   "inbound": [
     {
@@ -163,6 +167,82 @@
       "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
     },
     {
+      "id": "f_1da47d3962e9eac4",
+      "ruleId": "SL-DIST-002",
+      "title": "Request path would fall below the availability target",
+      "category": "distributed",
+      "severity": "major",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [
+          "n_7513f97ca1df9e53"
+        ],
+        "edges": [
+          "r_b9ee04031c20abca"
+        ]
+      },
+      "evidence": [
+        "e_784d7edf9a3a1e62"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "Program.<Main>$ would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
+      "explanation": "A synchronous request path is only as available as the product of everything it calls. That is 99.95% for each service, and 99.99% for each call. That is about 65 minutes of failed requests a month that the in-process version does not have.",
+      "metrics": {
+        "availability": 0.998501,
+        "minutesDownPerMonth": 64.8,
+        "remoteCalls": 10
+      },
+      "limitations": [
+        "These are model estimates from static call sites, not measurements.",
+        "Every call site is assumed to run once per invocation, so calls in branches are counted as if both branches run.",
+        "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
+        "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
+        "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+        "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
+      ],
+      "assumptions": [
+        "Each service is up 99.95% of the time.",
+        "Each call fails independently with probability 0.01%, with no retries."
+      ],
+      "remediation": "Cut the number of synchronous calls on this path, add a fallback or cache for when the service is down, or make the interaction asynchronous."
+    },
+    {
+      "id": "f_40471d48112d3d0c",
+      "ruleId": "SL-DIST-003",
+      "title": "An outage of Shop.Inventory would fail requests elsewhere",
+      "category": "distributed",
+      "severity": "major",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [],
+        "edges": [
+          "r_4c60993da421beb3",
+          "r_9af7d21b9d75afae",
+          "r_b9ee04031c20abca"
+        ]
+      },
+      "evidence": [
+        "e_784d7edf9a3a1e62",
+        "e_9e80e008085aefe2",
+        "e_b471a8a334a1a235"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "If Shop.Inventory is down, 3 of 10 entry points outside it (30%) fail, because they call it synchronously: Program.<Main>$, OrderService.Checkout, OrderService.CheckoutAndNotify",
+      "explanation": "Today these operations share one process, so they fail together or not at all. After extraction, an outage, deployment or slowdown in the new service spreads to every caller that waits on it.",
+      "metrics": {
+        "entryPoints": 10,
+        "failingEntryPoints": 3,
+        "share": 0.3
+      },
+      "limitations": [
+        "Entry points are operations with no in-process callers, such as controller actions, handlers and jobs. Callers wired up only through reflection or DI conventions are not seen."
+      ],
+      "assumptions": [
+        "Callers wait for the response, with no timeout, fallback or circuit breaker."
+      ],
+      "remediation": "Give the callers a fallback or cached answer, or replace the synchronous calls into Shop.Inventory with events where the caller does not need the answer straight away."
+    },
+    {
       "id": "f_059c0b28ca7f082b",
       "ruleId": "SL-EXT-001",
       "title": "Call inside a loop would become a network N+1",
@@ -234,5 +314,187 @@
       "assumptions": [],
       "remediation": "Expose Products through the owning service or publish changes as events."
     }
-  ]
+  ],
+  "distributed": {
+    "assumptions": {
+      "roundTripMs": 2,
+      "roundTripP99Ms": 25,
+      "loopIterations": 10,
+      "serviceAvailability": 0.9995,
+      "callFailureRate": 0.0001,
+      "latencyBudgetMs": 100,
+      "availabilityTarget": 0.999
+    },
+    "entryPoints": 13,
+    "affectedEntryPoints": 3,
+    "blastRadius": {
+      "service": "Shop.Inventory",
+      "failingEntryPoints": 3,
+      "entryPoints": 10,
+      "share": 0.3,
+      "byComponent": {
+        "Shop.Orders": 2,
+        "Shop.Web": 1
+      },
+      "examples": [
+        "Program.<Main>$",
+        "OrderService.Checkout",
+        "OrderService.CheckoutAndNotify"
+      ]
+    },
+    "entries": [
+      {
+        "id": "n_7513f97ca1df9e53",
+        "entry": "Program.<Main>$",
+        "component": "monolith",
+        "remoteCalls": 10,
+        "sequentialRoundTrips": 10,
+        "addedLatencyP50Ms": 20,
+        "addedLatencyP99Ms": 250,
+        "availability": 0.998501,
+        "dependsOn": [
+          "Shop.Inventory"
+        ],
+        "topCalls": [
+          {
+            "caller": "OrderService.PlaceAsync",
+            "callee": "IInventoryService.Reserve",
+            "location": "src/Shop.Orders/Application/OrderService.cs:26:23",
+            "callsPerRequest": 10,
+            "loopDepth": 1
+          }
+        ]
+      },
+      {
+        "id": "n_ee9d43450bd12700",
+        "entry": "OrderService.Checkout",
+        "component": "monolith",
+        "remoteCalls": 1,
+        "sequentialRoundTrips": 1,
+        "addedLatencyP50Ms": 2,
+        "addedLatencyP99Ms": 25,
+        "availability": 0.9994,
+        "dependsOn": [
+          "Shop.Inventory"
+        ],
+        "topCalls": [
+          {
+            "caller": "OrderService.Checkout",
+            "callee": "IInventoryService.Reserve",
+            "location": "src/Shop.Orders/Application/OrderService.cs:36:19",
+            "callsPerRequest": 1,
+            "loopDepth": 0
+          }
+        ]
+      },
+      {
+        "id": "n_0b86d9d4553c1baa",
+        "entry": "OrderService.CheckoutAndNotify",
+        "component": "monolith",
+        "remoteCalls": 1,
+        "sequentialRoundTrips": 1,
+        "addedLatencyP50Ms": 2,
+        "addedLatencyP99Ms": 25,
+        "availability": 0.9994,
+        "dependsOn": [
+          "Shop.Inventory"
+        ],
+        "topCalls": [
+          {
+            "caller": "OrderService.CheckoutAndNotify",
+            "callee": "IInventoryService.Reserve",
+            "location": "src/Shop.Orders/Application/OrderService.cs:45:19",
+            "callsPerRequest": 1,
+            "loopDepth": 0
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "f_1da47d3962e9eac4",
+        "ruleId": "SL-DIST-002",
+        "title": "Request path would fall below the availability target",
+        "category": "distributed",
+        "severity": "major",
+        "confidence": "medium",
+        "subjects": {
+          "nodes": [
+            "n_7513f97ca1df9e53"
+          ],
+          "edges": [
+            "r_b9ee04031c20abca"
+          ]
+        },
+        "evidence": [
+          "e_784d7edf9a3a1e62"
+        ],
+        "evidenceMode": "conjunctive",
+        "message": "Program.<Main>$ would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
+        "explanation": "A synchronous request path is only as available as the product of everything it calls. That is 99.95% for each service, and 99.99% for each call. That is about 65 minutes of failed requests a month that the in-process version does not have.",
+        "metrics": {
+          "availability": 0.998501,
+          "minutesDownPerMonth": 64.8,
+          "remoteCalls": 10
+        },
+        "limitations": [
+          "These are model estimates from static call sites, not measurements.",
+          "Every call site is assumed to run once per invocation, so calls in branches are counted as if both branches run.",
+          "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
+          "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
+          "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+          "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
+        ],
+        "assumptions": [
+          "Each service is up 99.95% of the time.",
+          "Each call fails independently with probability 0.01%, with no retries."
+        ],
+        "remediation": "Cut the number of synchronous calls on this path, add a fallback or cache for when the service is down, or make the interaction asynchronous."
+      },
+      {
+        "id": "f_40471d48112d3d0c",
+        "ruleId": "SL-DIST-003",
+        "title": "An outage of Shop.Inventory would fail requests elsewhere",
+        "category": "distributed",
+        "severity": "major",
+        "confidence": "medium",
+        "subjects": {
+          "nodes": [],
+          "edges": [
+            "r_4c60993da421beb3",
+            "r_9af7d21b9d75afae",
+            "r_b9ee04031c20abca"
+          ]
+        },
+        "evidence": [
+          "e_784d7edf9a3a1e62",
+          "e_9e80e008085aefe2",
+          "e_b471a8a334a1a235"
+        ],
+        "evidenceMode": "disjunctive",
+        "message": "If Shop.Inventory is down, 3 of 10 entry points outside it (30%) fail, because they call it synchronously: Program.<Main>$, OrderService.Checkout, OrderService.CheckoutAndNotify",
+        "explanation": "Today these operations share one process, so they fail together or not at all. After extraction, an outage, deployment or slowdown in the new service spreads to every caller that waits on it.",
+        "metrics": {
+          "entryPoints": 10,
+          "failingEntryPoints": 3,
+          "share": 0.3
+        },
+        "limitations": [
+          "Entry points are operations with no in-process callers, such as controller actions, handlers and jobs. Callers wired up only through reflection or DI conventions are not seen."
+        ],
+        "assumptions": [
+          "Callers wait for the response, with no timeout, fallback or circuit breaker."
+        ],
+        "remediation": "Give the callers a fallback or cached answer, or replace the synchronous calls into Shop.Inventory with events where the caller does not need the answer straight away."
+      }
+    ],
+    "limitations": [
+      "These are model estimates from static call sites, not measurements.",
+      "Every call site is assumed to run once per invocation, so calls in branches are counted as if both branches run.",
+      "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
+      "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
+      "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+      "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
+    ]
+  }
 }

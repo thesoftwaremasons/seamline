@@ -1,3 +1,4 @@
+using Seamline.Distributed;
 using Seamline.Findings;
 
 namespace Seamline.Migration;
@@ -22,7 +23,11 @@ public sealed record ExtractionSummary(
     int CallsInLoops,
     int SplitTransactions,
     int SharedTables,
-    int ContractTypes);
+    int ContractTypes,
+    int AffectedEntryPoints,
+    double BlastRadius,
+    double WorstAddedLatencyMs,
+    double WorstAvailability);
 
 public sealed record ExtractionReport(
     string Schema,
@@ -35,7 +40,8 @@ public sealed record ExtractionReport(
     IReadOnlyList<BoundaryCall> Outbound,
     IReadOnlyList<TableUsage> Tables,
     IReadOnlyList<string> ContractTypes,
-    IReadOnlyList<Finding> Findings)
+    IReadOnlyList<Finding> Findings,
+    DistributedImpact Distributed)
 {
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 }

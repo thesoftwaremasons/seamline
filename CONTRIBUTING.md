@@ -29,6 +29,7 @@ npm run build
 | A new kind of node, edge or graph algorithm | `src/Seamline.Graph` |
 | Something Roslyn can see that the graph does not yet record | `src/Seamline.Analysis.DotNet` |
 | A rule that turns the graph into findings | `src/Seamline.Findings/Rules`, registered in `FindingsDocument.Evaluate` |
+| How components behave once they talk over a network | `src/Seamline.Distributed` |
 | Anything about splitting a module into a service | `src/Seamline.Migration` |
 | A question an AI agent should be able to ask | `src/Seamline.Mcp/SeamlineTools.cs` |
 
@@ -36,7 +37,7 @@ npm run build
 
 1. Plant the smallest code that triggers it in `fixtures/SampleApplication`, and add a near miss that must not trigger it.
 2. Assert both in `tests/Seamline.IntegrationTests/PlantedFactsTests.cs`.
-3. Give the rule the next free id in its family (`SL-CYCLE-`, `SL-DATA-`, `SL-EXT-` and so on), a severity, and a confidence no higher than its weakest evidence.
+3. Give the rule the next free id in its family (`SL-CYCLE-`, `SL-DATA-`, `SL-EXT-`, `SL-DIST-` and so on), a severity, and a confidence no higher than its weakest evidence.
 4. Say what it cannot see in `Limitations`, and what it assumes in `Assumptions`.
 5. Add it to the rules table in the README.
 

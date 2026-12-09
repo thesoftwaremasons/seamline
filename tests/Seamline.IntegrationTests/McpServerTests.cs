@@ -100,6 +100,17 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
     }
 
     [Fact]
+    public async Task Extraction_assumptions_can_be_overridden()
+    {
+        using var report = await CallAsync("assess_extraction", new() { ["module"] = "Shop.Inventory", ["loopIterations"] = 100, ["roundTripMs"] = 5 });
+
+        var distributed = report.RootElement.GetProperty("distributed");
+        Assert.Equal(100, distributed.GetProperty("assumptions").GetProperty("loopIterations").GetInt32());
+        Assert.Equal(500, distributed.GetProperty("entries")[0].GetProperty("addedLatencyP50Ms").GetDouble());
+        Assert.Contains(report.RootElement.GetProperty("findings").EnumerateArray(), f => f.GetProperty("ruleId").GetString() == "SL-DIST-001");
+    }
+
+    [Fact]
     public async Task Explain_dependency_lists_the_looped_call_site()
     {
         using var explanation = await CallAsync("explain_dependency", new() { ["from"] = "Shop.Orders", ["to"] = "Shop.Inventory" });

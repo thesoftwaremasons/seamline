@@ -146,12 +146,64 @@ export interface ExtractionReport {
     splitTransactions: number
     sharedTables: number
     contractTypes: number
+    affectedEntryPoints?: number
+    blastRadius?: number
+    worstAddedLatencyMs?: number
+    worstAvailability?: number
   }
   inbound: BoundaryCall[]
   outbound: BoundaryCall[]
   tables: TableUsage[]
   contractTypes: string[]
   findings: Finding[]
+  distributed?: DistributedImpact
+}
+
+export interface NetworkAssumptions {
+  roundTripMs: number
+  roundTripP99Ms: number
+  loopIterations: number
+  serviceAvailability: number
+  callFailureRate: number
+  latencyBudgetMs: number
+  availabilityTarget: number
+}
+
+export interface RemoteCall {
+  caller: string
+  callee: string
+  location?: string
+  callsPerRequest: number
+  loopDepth: number
+}
+
+export interface EntryImpact {
+  id: string
+  entry: string
+  component: string
+  remoteCalls: number
+  sequentialRoundTrips: number
+  addedLatencyP50Ms: number
+  addedLatencyP99Ms: number
+  availability: number
+  dependsOn: string[]
+  topCalls: RemoteCall[]
+}
+
+export interface DistributedImpact {
+  assumptions: NetworkAssumptions
+  entryPoints: number
+  affectedEntryPoints: number
+  blastRadius: {
+    service: string
+    failingEntryPoints: number
+    entryPoints: number
+    share: number
+    byComponent: Record<string, number>
+    examples: string[]
+  }
+  entries: EntryImpact[]
+  limitations: string[]
 }
 
 export interface Snapshot {

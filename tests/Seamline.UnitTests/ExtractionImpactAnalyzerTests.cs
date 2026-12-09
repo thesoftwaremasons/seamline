@@ -16,7 +16,7 @@ public class ExtractionImpactAnalyzerTests
 
         var report = Analyze(graph, "Stock");
 
-        var finding = Assert.Single(report.Findings);
+        var finding = Assert.Single(Extraction(report));
         Assert.Equal("SL-EXT-001", finding.RuleId);
         Assert.Equal(Severity.Major, finding.Severity);
         Assert.NotNull(finding.Remediation);
@@ -41,7 +41,7 @@ public class ExtractionImpactAnalyzerTests
         Call(graph, caller, callee, 10, scope);
         Call(graph, caller, local, 11, scope);
 
-        var finding = Assert.Single(Analyze(graph, "Stock").Findings);
+        var finding = Assert.Single(Extraction(Analyze(graph, "Stock")));
 
         Assert.Equal("SL-EXT-002", finding.RuleId);
         Assert.Equal(Severity.Critical, finding.Severity);
@@ -78,6 +78,9 @@ public class ExtractionImpactAnalyzerTests
         Assert.Empty(report.Findings);
         Assert.Empty(report.Inbound);
     }
+
+    private static IEnumerable<Finding> Extraction(ExtractionReport report) =>
+        report.Findings.Where(f => f.RuleId.StartsWith("SL-EXT-", StringComparison.Ordinal));
 
     private static ExtractionReport Analyze(ArchitectureGraph graph, string module) =>
         ExtractionImpactAnalyzer.Analyze(graph, ModuleBoundary.Resolve(graph, module)!, "s_test");

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
+using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
@@ -246,22 +247,52 @@ public sealed class SeamlineTools(SnapshotStore store)
     }
 
     [McpServerTool(Name = "assess_extraction", Title = "Assess extracting a service", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Assesses moving a project or namespace into its own service. Reports calls in loops that would become network N+1s, transactions that would span two services, tables shared across the boundary, two-way dependencies, and the contract the new service would need.")]
+    [Description("Assesses moving a project or namespace into its own service. Reports calls in loops that would become network N+1s, transactions that would span two services, tables shared across the boundary, two-way dependencies and the contract the new service would need. It also models the distributed result for each entry point: remote calls per request, added latency, availability of the request path, and how many entry points fail if the new service is down. The model's assumptions can be overridden and are echoed back.")]
     public string AssessExtraction(
         [Description("Project name or namespace prefix to extract, for example Shop.Inventory.")] string module,
-        [Description("Maximum number of boundary calls listed in each direction.")] int limit = 50,
+        [Description("Network round trip in milliseconds at p50. Default 2.")] double? roundTripMs = null,
+        [Description("Network round trip in milliseconds at p99. Default 25.")] double? roundTripP99Ms = null,
+        [Description("How many times each loop is assumed to run. Default 10.")] int? loopIterations = null,
+        [Description("Availability of each service, between 0 and 1. Default 0.9995.")] double? serviceAvailability = null,
+        [Description("Probability that a single remote call fails, between 0 and 1. Default 0.0001.")] double? callFailureRate = null,
+        [Description("Added latency per request above which SL-DIST-001 is raised, in milliseconds. Default 100.")] double? latencyBudgetMs = null,
+        [Description("Request path availability below which SL-DIST-002 is raised, between 0 and 1. Default 0.999.")] double? availabilityTarget = null,
+        [Description("Maximum number of boundary calls and entry points listed.")] int limit = 50,
         [Description(SnapshotParameter)] string? snapshot = null)
     {
         var s = Load(snapshot);
         var boundary = ModuleBoundary.Resolve(s.Graph, module)
             ?? throw new McpException($"No project or namespace named '{module}'. Use find_nodes with kind project or namespace.");
-        var report = _assessed.GetOrAdd($"{s.Manifest.SnapshotId}|{boundary.MatchedBy}|{boundary.Name}", _ => ExtractionImpactAnalyzer.Analyze(s.Graph, boundary, s.Manifest.SnapshotId));
+        var defaults = NetworkAssumptions.Default;
+        var assumptions = new NetworkAssumptions
+        {
+            RoundTripMs = Positive(roundTripMs ?? defaults.RoundTripMs, nameof(roundTripMs)),
+            RoundTripP99Ms = Positive(roundTripP99Ms ?? defaults.RoundTripP99Ms, nameof(roundTripP99Ms)),
+            LoopIterations = (int)Positive(loopIterations ?? defaults.LoopIterations, nameof(loopIterations)),
+            ServiceAvailability = Probability(serviceAvailability ?? defaults.ServiceAvailability, nameof(serviceAvailability)),
+            CallFailureRate = Probability(callFailureRate ?? defaults.CallFailureRate, nameof(callFailureRate)),
+            LatencyBudgetMs = Positive(latencyBudgetMs ?? defaults.LatencyBudgetMs, nameof(latencyBudgetMs)),
+            AvailabilityTarget = Probability(availabilityTarget ?? defaults.AvailabilityTarget, nameof(availabilityTarget)),
+        };
+        var report = _assessed.GetOrAdd(
+            $"{s.Manifest.SnapshotId}|{boundary.MatchedBy}|{boundary.Name}|{assumptions}",
+            _ => ExtractionImpactAnalyzer.Analyze(s.Graph, boundary, s.Manifest.SnapshotId, assumptions));
+        var distributed = report.Distributed;
         return Serialize(new
         {
             report.Module,
             report.MatchedBy,
             report.Summary,
             Findings = report.Findings.Select(f => new { f.Id, f.RuleId, f.Severity, f.Confidence, f.Title, f.Message, f.Remediation }),
+            Distributed = new
+            {
+                distributed.Assumptions,
+                distributed.BlastRadius,
+                distributed.EntryPoints,
+                distributed.AffectedEntryPoints,
+                Entries = distributed.Entries.Take(Clamp(limit)),
+                distributed.Limitations,
+            },
             report.Tables,
             report.ContractTypes,
             InboundTotal = report.Inbound.Count,
@@ -270,6 +301,12 @@ public sealed class SeamlineTools(SnapshotStore store)
             Outbound = report.Outbound.Take(Clamp(limit)),
         });
     }
+
+    private static double Positive(double value, string name) =>
+        value > 0 ? value : throw new McpException($"{name} must be greater than zero.");
+
+    private static double Probability(double value, string name) =>
+        value is >= 0 and <= 1 ? value : throw new McpException($"{name} must be between 0 and 1.");
 
     private static IEnumerable<Finding> ExtractionFindings(Snapshot snapshot) =>
         Directory.EnumerateFiles(snapshot.Directory, "extraction-*.json")
