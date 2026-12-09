@@ -1,0 +1,199 @@
+using Seamline.Analysis.DotNet;
+using Seamline.Findings;
+using Seamline.Graph.Model;
+using Seamline.Migration;
+using Spectre.Console;
+using Spectre.Console.Rendering;
+using static System.FormattableString;
+
+namespace Seamline.Cli;
+
+internal static class ConsoleReport
+{
+    private const int FindingsPerRule = 5;
+
+    private static readonly Dictionary<string, string> RuleNames = new(StringComparer.Ordinal)
+    {
+        ["SL-CYCLE-001"] = "Namespace dependency cycle",
+        ["SL-CYCLE-002"] = "Type dependency cycle",
+        ["SL-CYCLE-003"] = "Project dependency cycle",
+        ["SL-COV-001"] = "Project failed to load",
+        ["SL-COV-002"] = "Unresolved references",
+        ["SL-DYN-001"] = "Call through reflection or dynamic",
+        ["SL-DATA-001"] = "Database query inside a loop",
+    };
+
+    public static IAnsiConsole Create(TextWriter writer, bool noColor, bool redirected)
+    {
+        var plain = noColor || redirected;
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Ansi = plain ? AnsiSupport.No : AnsiSupport.Detect,
+            ColorSystem = plain ? ColorSystemSupport.NoColors : ColorSystemSupport.Detect,
+            Interactive = redirected ? InteractionSupport.No : InteractionSupport.Detect,
+            Enrichment = new ProfileEnrichment { UseDefaultEnrichers = !plain },
+            Out = new AnsiConsoleOutput(writer),
+        });
+        if (plain)
+        {
+            console.Profile.Capabilities.Ansi = false;
+            console.Profile.Capabilities.ColorSystem = ColorSystem.NoColors;
+        }
+
+        if (redirected)
+        {
+            console.Profile.Width = 120;
+        }
+
+        return console;
+    }
+
+    public static void Summary(IAnsiConsole console, string input, AnalysisResult result, FindingsDocument findings)
+    {
+        var coverage = result.Coverage;
+        var references = coverage.References;
+        var failed = coverage.Projects.Failed.Count;
+
+        console.WriteLine();
+        console.MarkupLine(Invariant($"[bold]Seamline[/] [grey]·[/] {Markup.Escape(input)} [grey]·[/] {(result.Mode == AnalysisMode.Safe ? "[yellow]safe mode[/]" : "[green]trusted mode[/]")}"));
+
+        var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(3)).AddColumn();
+        grid.AddRow(new Markup("[grey]Projects[/]"), new Markup(Invariant($"[bold]{coverage.Projects.Loaded}[/] loaded{(failed > 0 ? $" · [red bold]{failed} failed[/]" : " · 0 failed")}")));
+        grid.AddRow(new Markup("[grey]References[/]"), new Markup(Invariant($"{Meter(references.ResolvedRatio)} [bold]{references.ResolvedRatio * 100:0.0}%[/] resolved [grey]({references.Resolved:N0} of {references.Total:N0})[/]")));
+        grid.AddRow(new Markup("[grey]Graph[/]"), new Markup(Invariant($"[bold]{result.Graph.Nodes.Count:N0}[/] nodes · [bold]{result.Graph.Edges.Count:N0}[/] edges")));
+        grid.AddRow(new Markup("[grey]Findings[/]"), new Markup(Counts(findings.Findings)));
+        console.Write(new Panel(grid).Border(BoxBorder.Rounded).BorderColor(Color.Grey).Padding(1, 0, 1, 0));
+
+        if (result.Mode == AnalysisMode.Safe)
+        {
+            console.MarkupLine("[yellow]![/] [grey]Safe mode: MSBuild was not evaluated and no repository code ran. Re-run with[/] --trust [grey]for full analysis.[/]");
+        }
+    }
+
+    public static void Findings(IAnsiConsole console, FindingsDocument findings, string directory)
+    {
+        console.WriteLine();
+        if (findings.Findings.Count == 0)
+        {
+            console.MarkupLine("[green]No findings.[/]");
+        }
+
+        foreach (var group in findings.Findings.GroupBy(f => f.RuleId).OrderByDescending(g => g.Max(f => f.Severity)).ThenBy(g => g.Key, StringComparer.Ordinal))
+        {
+            var list = group.ToList();
+            var titles = list.Select(Title).Distinct(StringComparer.Ordinal).ToList();
+            var heading = titles.Count == 1 ? titles[0] : RuleNames.GetValueOrDefault(group.Key, group.Key);
+            console.MarkupLine(Invariant($"{Badge(list.Max(f => f.Severity))} [bold]{group.Key}[/] {Markup.Escape(heading)} [grey]×{list.Count}[/]"));
+            foreach (var finding in list.Take(FindingsPerRule))
+            {
+                var text = titles.Count == 1 ? finding.Message : $"{finding.Title}: {finding.Message}";
+                console.Write(new Padder(new Markup(Invariant($"[grey]•[/] {Markup.Escape(text)} [grey]({WireName.Of(finding.Confidence)})[/]")), new Padding(3, 0, 0, 0)));
+            }
+
+            if (list.Count > FindingsPerRule)
+            {
+                console.MarkupLine(Invariant($"   [grey]… {list.Count - FindingsPerRule} more in findings.json[/]"));
+            }
+
+            console.WriteLine();
+        }
+
+        console.MarkupLine(Invariant($"[grey]Snapshot:[/] {Markup.Escape(directory)}"));
+    }
+
+    public static void Extraction(IAnsiConsole console, ExtractionReport report)
+    {
+        var s = report.Summary;
+        var d = report.Distributed;
+        var a = d.Assumptions;
+
+        var numbers = new Grid()
+            .AddColumn(new GridColumn().NoWrap().PadRight(2))
+            .AddColumn(new GridColumn().PadRight(4))
+            .AddColumn(new GridColumn().NoWrap().PadRight(2))
+            .AddColumn();
+        numbers.AddRow(
+            new Markup("[grey]Module[/]"), new Markup(Invariant($"{s.ModuleTypes} types, {s.ModuleMethods} methods")),
+            new Markup("[grey]Calls in / out[/]"), new Markup(Invariant($"[bold]{s.InboundCallEdges}[/] / [bold]{s.OutboundCallEdges}[/]")));
+        numbers.AddRow(
+            new Markup("[grey]N+1 risks[/]"), Number(s.CallsInLoops),
+            new Markup("[grey]Split transactions[/]"), Number(s.SplitTransactions));
+        numbers.AddRow(
+            new Markup("[grey]Shared tables[/]"), Number(s.SharedTables),
+            new Markup("[grey]Contract types[/]"), new Markup(Invariant($"[bold]{s.ContractTypes}[/]")));
+        numbers.AddRow(
+            new Markup("[grey]If it is down[/]"), new Markup(Invariant($"{Highlight($"{d.BlastRadius.FailingEntryPoints} of {d.BlastRadius.EntryPoints}", d.BlastRadius.FailingEntryPoints > 0)} entry points fail ({d.BlastRadius.Share * 100:0}%)")),
+            new Markup("[grey]Worst added latency[/]"), new Markup(Invariant($"{Highlight($"{s.WorstAddedLatencyMs:0.#} ms", s.WorstAddedLatencyMs > a.LatencyBudgetMs)} [grey]budget {a.LatencyBudgetMs:0.#} ms[/]")));
+        numbers.AddRow(
+            new Markup("[grey]Worst path[/]"), new Markup(Invariant($"{Highlight($"{s.WorstAvailability * 100:0.###}%", s.WorstAvailability < a.AvailabilityTarget)} available [grey]target {a.AvailabilityTarget * 100:0.###}%[/]")),
+            new Text(string.Empty), new Text(string.Empty));
+
+        var tree = new Tree(new Markup(report.Findings.Count == 0 ? "[green]Nothing blocks this extraction.[/]" : Invariant($"[bold]Findings[/] {Counts(report.Findings)}"))).Guide(TreeGuide.Line);
+        foreach (var finding in report.Findings)
+        {
+            var node = tree.AddNode(new Markup(Invariant($"{Badge(finding.Severity)} [bold]{finding.RuleId}[/] {Markup.Escape(finding.Message)}")));
+            if (finding.Remediation is not null)
+            {
+                node.AddNode(new Markup(Invariant($"[grey]→ {Markup.Escape(finding.Remediation)}[/]")));
+            }
+        }
+
+        var assumptions = new Markup(Invariant($"[grey]Model, not measurement: {a.RoundTripMs:0.##} ms per round trip (p99 {a.RoundTripP99Ms:0.##} ms), loops run {a.LoopIterations}×, {a.ServiceAvailability * 100:0.###}% service availability, {a.CallFailureRate * 100:0.###}% call failures. Change with --assume.[/]"));
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), assumptions))
+            .Header(Invariant($" Extraction impact: [bold]{Markup.Escape(report.Module)}[/] "))
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static string Badge(Severity severity) => severity switch
+    {
+        Severity.Critical => "[bold white on red] ✖ CRITICAL [/]",
+        Severity.Major => "[bold black on darkorange] ▲ MAJOR [/]",
+        Severity.Minor => "[black on yellow] ● MINOR [/]",
+        _ => "[white on blue] i INFO [/]",
+    };
+
+    private static string Counts(IReadOnlyCollection<Finding> findings)
+    {
+        if (findings.Count == 0)
+        {
+            return "[green]none[/]";
+        }
+
+        var parts = Enum.GetValues<Severity>()
+            .Reverse()
+            .Select(severity => (Severity: severity, Count: findings.Count(f => f.Severity == severity)))
+            .Where(x => x.Count > 0)
+            .Select(x => Invariant($"[{SeverityStyle(x.Severity)}]{x.Count} {WireName.Of(x.Severity)}[/]"));
+        return string.Join(" [grey]·[/] ", parts);
+    }
+
+    private static string SeverityStyle(Severity severity) => severity switch
+    {
+        Severity.Critical => "red bold",
+        Severity.Major => "darkorange bold",
+        Severity.Minor => "yellow",
+        _ => "blue",
+    };
+
+    private static string Title(Finding finding)
+    {
+        var parenthesis = finding.Title.IndexOf(" (", StringComparison.Ordinal);
+        return parenthesis > 0 ? finding.Title[..parenthesis] : finding.Title;
+    }
+
+    private static string Meter(double ratio)
+    {
+        const int width = 20;
+        var filled = (int)Math.Round(Math.Clamp(ratio, 0, 1) * width);
+        var color = ratio >= 0.9 ? "green" : ratio >= 0.7 ? "yellow" : "red";
+        return $"[{color}]{new string('━', filled)}[/][grey]{new string('─', width - filled)}[/]";
+    }
+
+    private static Markup Number(int value) => new(value > 0 ? Invariant($"[bold darkorange]{value}[/]") : "[bold]0[/]");
+
+    private static string Highlight(string text, bool bad) => bad ? $"[bold red]{Markup.Escape(text)}[/]" : $"[bold]{Markup.Escape(text)}[/]";
+}

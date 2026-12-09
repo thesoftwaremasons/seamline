@@ -17,16 +17,23 @@ dotnet run --project src/Seamline.Cli -- analyze fixtures/SampleApplication
 ```
 
 ```text
-Safe mode: MSBuild was not evaluated and no repository code ran. Re-run with --trust for full analysis.
-Projects: 8 loaded, 0 failed
-References resolved: 92.1% (58 of 63)
-Graph: 134 nodes, 118 edges
+Seamline · SampleApplication.slnx · safe mode
+╭─────────────────────────────────────────────────────────────╮
+│ Projects     8 loaded · 0 failed                            │
+│ References   ━━━━━━━━━━━━━━━━━━── 92.1% resolved (58 of 63) │
+│ Graph        134 nodes · 118 edges                          │
+│ Findings     3 major · 3 minor · 2 info                     │
+╰─────────────────────────────────────────────────────────────╯
 
-│ major │ SL-CYCLE-001 │ Namespace dependency cycle (2 members): Shop.Orders.Application → Shop.Orders.Domain → Shop.Orders.Application │
-│ major │ SL-DATA-001  │ Database query inside a loop: InventoryService.Available reads stock_items inside a foreach loop               │
-│ minor │ SL-CYCLE-002 │ Type dependency cycle (3 members): Order → OrderLine → Order                                                   │
-│ info  │ SL-DYN-001   │ PluginLoader.Load calls code through reflection                                                                │
+ ▲ MAJOR  SL-CYCLE-001 Namespace dependency cycle ×2
+   • Shop.Orders.Application → Shop.Orders.Domain → Shop.Orders.Application (high)
+ ▲ MAJOR  SL-DATA-001 Database query inside a loop ×1
+   • InventoryService.Available reads stock_items inside a foreach loop (src/Shop.Inventory/InventoryService.cs:30:25)
+ ● MINOR  SL-CYCLE-002 Type dependency cycle ×2
+   • Order → OrderLine → Order (high)
 ```
+
+In a terminal the output is coloured and shows a spinner while it works. Output is plain when redirected, with `--no-color`, or when `NO_COLOR` is set. `--format json` prints only JSON.
 
 ## Extraction impact
 
@@ -49,17 +56,25 @@ seamline analyze MySolution.sln --trust --extract Shop.Inventory
 The report also lists the inbound and outbound calls, the tables that move with the module, and the types that become API contracts. On the sample application:
 
 ```text
-── Extraction impact: Shop.Inventory ──────────────────────────────────
-2 types, 4 methods. Calls in: 4, calls out: 0, contract types: 1
-Network N+1 risks: 1, split transactions: 2, shared tables: 1
-If it is down: 4 of 12 entry points fail (33%). Worst added latency: 20 ms. Worst path availability: 99.85%
-  critical SL-EXT-002 OrderService.Checkout opens a transaction covering IInventoryService.Reserve
-           (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)
-  major    SL-DIST-002 POST /orders/{id:guid}/place would succeed 99.85% of the time, below the 99.9% target
-  major    SL-DIST-003 If Shop.Inventory is down, 4 of 12 entry points outside it (33.3%) fail
-  major    SL-EXT-001 OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop
-  major    SL-EXT-003 Shop.Inventory uses Products (writes from InventoryService.Discontinue),
-           and so does the rest of the system (reads from OrderService.Quote)
+╭─Extraction impact: Shop.Inventory─────────────────────────────────────────────────────────────╮
+│ Module         2 types, 4 methods                 Calls in / out       4 / 0                   │
+│ N+1 risks      1                                  Split transactions   2                       │
+│ Shared tables  1                                  Contract types       1                       │
+│ If it is down  4 of 12 entry points fail (33%)    Worst added latency  20 ms budget 100 ms     │
+│ Worst path     99.85% available target 99.9%                                                   │
+│                                                                                                │
+│ Findings 2 critical · 4 major                                                                  │
+│ ├──  ✖ CRITICAL  SL-EXT-002 OrderService.Checkout opens a transaction covering                 │
+│ │   IInventoryService.Reserve (moves to Shop.Inventory) and table Orders, PaymentLedger.Record │
+│ │   └── → Use a saga with compensating actions or an outbox, or move the boundary so the       │
+│ │       transaction stays inside one service.                                                  │
+│ ├──  ▲ MAJOR  SL-EXT-001 OrderService.PlaceAsync calls IInventoryService.Reserve inside a      │
+│ │   foreach loop (src/Shop.Orders/Application/OrderService.cs:26:23)                           │
+│ │   └── → Add a batch operation to Shop.Inventory that takes the whole collection, or move     │
+│ │       the loop behind the boundary.                                                          │
+│ └──  ▲ MAJOR  SL-EXT-003 Shop.Inventory uses Products (writes from                             │
+│     InventoryService.Discontinue), and so does the rest of the system (reads from Quote)       │
+╰────────────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
 Loops include `foreach`, `for`, `while`, `do`, LINQ-to-objects lambdas and `Parallel`. `IQueryable` lambdas are not loops, because they turn into SQL. Tables come from EF Core `DbSet` properties, using the `[Table]` name when one is set.
@@ -108,6 +123,8 @@ npm run dev
 ```
 
 It opens with a sample snapshot of `fixtures/SampleApplication`. Use **Open snapshot folder** to load one of your own from `.seamline/snapshots/<id>/`. Everything runs in the browser, and no code or results leave your machine.
+
+If the repository sits in a folder whose path contains `#` (for example `C:\Users\me\c#workspace`), Vite cannot load the app, and `npm run dev` stops with an explanation. Move the repository, or map the folder to a drive letter first: `subst A: "C:\Users\me\c#workspace"`, then run from `A:\seamline\dashboard`.
 
 ## Use it from an AI agent (MCP)
 

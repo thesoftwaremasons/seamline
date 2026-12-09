@@ -24,6 +24,7 @@ var assume = new Option<string[]>("--assume")
 {
     Description = "Override a distributed-systems assumption used by --extract, as key=value. Keys: rtt (ms, default 2), rtt-p99 (ms, 25), loop-iterations (10), availability (99.95%), call-failure-rate (0.01%), latency-budget (ms, 100), availability-target (99.9%). Repeatable.",
 };
+var noColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling. Also honoured through the NO_COLOR environment variable." };
 var format = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
 format.AcceptOnlyFromAmong("text", "json");
 
@@ -36,6 +37,7 @@ var analyze = new Command("analyze", "Analyze a .NET solution and write a snapsh
     extract,
     assume,
     format,
+    noColor,
 };
 analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
     result.GetValue(path)!,
@@ -45,6 +47,7 @@ analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
     result.GetValue(extract) ?? [],
     result.GetValue(assume) ?? [],
     result.GetValue(format) == "json",
+    result.GetValue(noColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR")),
     cancellationToken));
 
 var snapshots = new Argument<string>("path")

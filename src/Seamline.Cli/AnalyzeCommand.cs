@@ -2,17 +2,15 @@ using System.Text.Json;
 using Seamline.Analysis.DotNet;
 using Seamline.Distributed;
 using Seamline.Findings;
-using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
 using Spectre.Console;
-using static System.FormattableString;
 
 namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool json, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool json, bool noColor, CancellationToken cancellationToken)
     {
         NetworkAssumptions assumptions;
         try
@@ -33,24 +31,52 @@ internal static class AnalyzeCommand
         }
 
         var mode = trust ? AnalysisMode.Trusted : AnalysisMode.Safe;
+        var console = ConsoleReport.Create(Console.Out, noColor, Console.IsOutputRedirected);
         try
         {
-            var result = await DotNetAnalyzer.AnalyzeAsync(input, mode, cancellationToken, fetchPackages).ConfigureAwait(false);
-            var findings = FindingsDocument.Evaluate(result.Graph, result.Coverage);
+            AnalysisResult result = null!;
+            FindingsDocument findings = null!;
             var extractions = new List<ExtractionReport>();
-            foreach (var selector in extract)
+            string? missing = null;
+            string directory = string.Empty;
+
+            async Task Run(Action<string> report)
             {
-                if (ModuleBoundary.Resolve(result.Graph, selector) is not { } module)
+                report($"Loading {Path.GetFileName(input)} in {(trust ? "trusted" : "safe")} mode");
+                result = await DotNetAnalyzer.AnalyzeAsync(input, mode, cancellationToken, fetchPackages).ConfigureAwait(false);
+                report("Evaluating rules");
+                findings = FindingsDocument.Evaluate(result.Graph, result.Coverage);
+                foreach (var selector in extract)
                 {
-                    await Console.Error.WriteLineAsync($"No project or namespace named '{selector}' was found.").ConfigureAwait(false);
-                    return ExitCodes.UsageError;
+                    if (ModuleBoundary.Resolve(result.Graph, selector) is not { } module)
+                    {
+                        missing = selector;
+                        return;
+                    }
+
+                    report($"Assessing extraction of {selector}");
+                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
                 }
 
-                extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
+                report("Writing snapshot");
+                var outputRoot = output ?? Path.Combine(Path.GetDirectoryName(input)!, ".seamline");
+                directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, cancellationToken).ConfigureAwait(false);
             }
 
-            var outputRoot = output ?? Path.Combine(Path.GetDirectoryName(input)!, ".seamline");
-            var directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, cancellationToken).ConfigureAwait(false);
+            if (json || !console.Profile.Capabilities.Interactive)
+            {
+                await Run(_ => { }).ConfigureAwait(false);
+            }
+            else
+            {
+                await console.Status().Spinner(Spinner.Known.Dots).SpinnerStyle(Style.Parse("grey")).StartAsync("Starting", context => Run(step => context.Status(Markup.Escape(step)))).ConfigureAwait(false);
+            }
+
+            if (missing is not null)
+            {
+                await Console.Error.WriteLineAsync($"No project or namespace named '{missing}' was found.").ConfigureAwait(false);
+                return ExitCodes.UsageError;
+            }
 
             if (json)
             {
@@ -68,8 +94,9 @@ internal static class AnalyzeCommand
             }
             else
             {
-                Render(result, findings, directory);
-                extractions.ForEach(RenderExtraction);
+                ConsoleReport.Summary(console, Path.GetFileName(input), result, findings);
+                ConsoleReport.Findings(console, findings, directory);
+                extractions.ForEach(e => ConsoleReport.Extraction(console, e));
             }
 
             return ExitCodes.Success;
@@ -83,64 +110,6 @@ internal static class AnalyzeCommand
         {
             await Console.Error.WriteLineAsync($"Analysis failed: {ex.Message}").ConfigureAwait(false);
             return ExitCodes.AnalysisFailed;
-        }
-    }
-
-    private static void Render(AnalysisResult result, FindingsDocument findings, string directory)
-    {
-        if (Console.IsOutputRedirected)
-        {
-            AnsiConsole.Profile.Width = 160;
-        }
-
-        var coverage = result.Coverage;
-        if (result.Mode == AnalysisMode.Safe)
-        {
-            AnsiConsole.MarkupLine("[yellow]Safe mode:[/] MSBuild was not evaluated and no repository code ran. Re-run with [bold]--trust[/] for full analysis.");
-        }
-
-        AnsiConsole.MarkupLine($"Projects: [bold]{coverage.Projects.Loaded}[/] loaded, [bold]{coverage.Projects.Failed.Count}[/] failed");
-        AnsiConsole.MarkupLine($"References resolved: [bold]{coverage.References.ResolvedRatio * 100:0.0}%[/] ({coverage.References.Resolved} of {coverage.References.Total})");
-        AnsiConsole.MarkupLine($"Graph: {result.Graph.Nodes.Count} nodes, {result.Graph.Edges.Count} edges");
-        AnsiConsole.WriteLine();
-
-        var table = new Table().AddColumns("Severity", "Rule", "Finding", "Confidence");
-        foreach (var finding in findings.Findings.Take(20))
-        {
-            table.AddRow(
-                WireName.Of(finding.Severity),
-                finding.RuleId,
-                Markup.Escape($"{finding.Title}: {finding.Message}"),
-                WireName.Of(finding.Confidence));
-        }
-
-        if (findings.Findings.Count > 0)
-        {
-            AnsiConsole.Write(table);
-        }
-
-        AnsiConsole.MarkupLine($"{findings.Findings.Count} findings. Snapshot written to {Markup.Escape(directory)}");
-    }
-
-    private static void RenderExtraction(ExtractionReport report)
-    {
-        var s = report.Summary;
-        AnsiConsole.WriteLine();
-        AnsiConsole.Write(new Rule($"Extraction impact: {Markup.Escape(report.Module)}").LeftJustified());
-        AnsiConsole.MarkupLine($"{s.ModuleTypes} types, {s.ModuleMethods} methods. Calls in: [bold]{s.InboundCallEdges}[/], calls out: [bold]{s.OutboundCallEdges}[/], contract types: [bold]{s.ContractTypes}[/]");
-        AnsiConsole.MarkupLine($"Network N+1 risks: [bold]{s.CallsInLoops}[/], split transactions: [bold]{s.SplitTransactions}[/], shared tables: [bold]{s.SharedTables}[/]");
-        var d = report.Distributed;
-        var a = d.Assumptions;
-        AnsiConsole.MarkupLine(Invariant($"If it is down: [bold]{d.BlastRadius.FailingEntryPoints}[/] of {d.BlastRadius.EntryPoints} entry points fail ({d.BlastRadius.Share * 100:0}%). Worst added latency: [bold]{s.WorstAddedLatencyMs:0.#} ms[/]. Worst path availability: [bold]{s.WorstAvailability * 100:0.###}%[/]"));
-        AnsiConsole.MarkupLine(Invariant($"[grey]Assuming {a.RoundTripMs:0.##} ms per round trip (p99 {a.RoundTripP99Ms:0.##} ms), {a.LoopIterations} loop iterations, {a.ServiceAvailability * 100:0.###}% service availability, {a.CallFailureRate * 100:0.###}% call failures. Change with --assume.[/]"));
-
-        foreach (var finding in report.Findings)
-        {
-            AnsiConsole.MarkupLine($"  [bold]{WireName.Of(finding.Severity)}[/] {finding.RuleId} {Markup.Escape(finding.Message)}");
-            if (finding.Remediation is not null)
-            {
-                AnsiConsole.MarkupLine($"    [grey]{Markup.Escape(finding.Remediation)}[/]");
-            }
         }
     }
 }

@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/check-path.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/check-path.mjs",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run"
