@@ -97,7 +97,8 @@ internal sealed partial class RoslynGraphBuilder
         };
         if (_workspace.Mode == AnalysisMode.Safe)
         {
-            limitations.Insert(0, "Safe mode: MSBuild was not evaluated, NuGet packages were not referenced, source generators did not run, and edges are capped at high confidence. Re-run with --trust for full analysis.");
+            limitations.Insert(0, "Safe mode: MSBuild was not evaluated, NuGet packages were referenced as metadata only, source generators did not run, and edges are capped at high confidence. Re-run with --trust for full analysis.");
+            limitations.InsertRange(1, _workspace.Notes);
         }
 
         var projectCount = _graph.Nodes.Count(n => n.Kind == NodeKind.Project);

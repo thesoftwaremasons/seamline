@@ -10,6 +10,10 @@ var trust = new Option<bool>("--trust")
 {
     Description = "Evaluate MSBuild for full semantic analysis. This runs build logic from the repository, so only use it on code you would build.",
 };
+var fetchPackages = new Option<bool>("--fetch-packages")
+{
+    Description = "In safe mode, download missing NuGet packages from nuget.org and reference their assemblies as metadata. No package or repository code runs.",
+};
 var output = new Option<string?>("--out") { Description = "Folder for snapshots. Defaults to .seamline next to the input." };
 var extract = new Option<string[]>("--extract")
 {
@@ -22,6 +26,7 @@ var analyze = new Command("analyze", "Analyze a .NET solution and write a snapsh
 {
     path,
     trust,
+    fetchPackages,
     output,
     extract,
     format,
@@ -29,6 +34,7 @@ var analyze = new Command("analyze", "Analyze a .NET solution and write a snapsh
 analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
     result.GetValue(path)!,
     result.GetValue(trust),
+    result.GetValue(fetchPackages),
     result.GetValue(output),
     result.GetValue(extract) ?? [],
     result.GetValue(format) == "json",

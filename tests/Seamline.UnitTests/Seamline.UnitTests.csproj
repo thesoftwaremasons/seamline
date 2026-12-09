@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Seamline.Graph\Seamline.Graph.csproj" />
     <ProjectReference Include="..\..\src\Seamline.Migration\Seamline.Migration.csproj" />
+    <ProjectReference Include="..\..\src\Seamline.Analysis.DotNet\Seamline.Analysis.DotNet.csproj" />
   </ItemGroup>
 </Project>

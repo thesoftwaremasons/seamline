@@ -10,7 +10,7 @@ namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, string? output, IReadOnlyList<string> extract, bool json, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, bool json, CancellationToken cancellationToken)
     {
         var input = InputResolver.Resolve(path, out var error);
         if (input is null)
@@ -22,7 +22,7 @@ internal static class AnalyzeCommand
         var mode = trust ? AnalysisMode.Trusted : AnalysisMode.Safe;
         try
         {
-            var result = await DotNetAnalyzer.AnalyzeAsync(input, mode, cancellationToken).ConfigureAwait(false);
+            var result = await DotNetAnalyzer.AnalyzeAsync(input, mode, cancellationToken, fetchPackages).ConfigureAwait(false);
             var findings = FindingsDocument.Evaluate(result.Graph, result.Coverage);
             var extractions = new List<ExtractionReport>();
             foreach (var selector in extract)
@@ -83,7 +83,7 @@ internal static class AnalyzeCommand
         var coverage = result.Coverage;
         if (result.Mode == AnalysisMode.Safe)
         {
-            AnsiConsole.MarkupLine("[yellow]Safe mode:[/] MSBuild was not evaluated and packages were not referenced. Re-run with [bold]--trust[/] for full analysis.");
+            AnsiConsole.MarkupLine("[yellow]Safe mode:[/] MSBuild was not evaluated and no repository code ran. Re-run with [bold]--trust[/] for full analysis.");
         }
 
         AnsiConsole.MarkupLine($"Projects: [bold]{coverage.Projects.Loaded}[/] loaded, [bold]{coverage.Projects.Failed.Count}[/] failed");

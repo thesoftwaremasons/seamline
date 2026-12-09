@@ -14,4 +14,7 @@ public sealed record LoadedWorkspace(
     string EntryPath,
     AnalysisMode Mode,
     IReadOnlyList<LoadFailure> Failures,
-    IReadOnlyList<string> ProjectFiles);
+    IReadOnlyList<string> ProjectFiles)
+{
+    public IReadOnlyList<string> Notes { get; init; } = [];
+}

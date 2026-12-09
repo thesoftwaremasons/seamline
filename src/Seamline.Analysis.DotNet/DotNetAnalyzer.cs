@@ -10,12 +10,12 @@ public static class DotNetAnalyzer
 {
     public static readonly AnalyzerInfo Analyzer = new("seamline", "0.1.0");
 
-    public static async Task<AnalysisResult> AnalyzeAsync(string entryPath, AnalysisMode mode, CancellationToken cancellationToken)
+    public static async Task<AnalysisResult> AnalyzeAsync(string entryPath, AnalysisMode mode, CancellationToken cancellationToken, bool fetchPackages = false)
     {
         var fullPath = Path.GetFullPath(entryPath);
         var workspace = mode == AnalysisMode.Trusted
             ? await LoadTrustedAsync(fullPath, cancellationToken).ConfigureAwait(false)
-            : SafeWorkspaceBuilder.Build(fullPath);
+            : SafeWorkspaceBuilder.Build(fullPath, new SafePackageResolver(fetchPackages));
 
         var builder = new RoslynGraphBuilder(workspace);
         await builder.BuildAsync(cancellationToken).ConfigureAwait(false);

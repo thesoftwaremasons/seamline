@@ -74,7 +74,9 @@ It opens with a sample snapshot of `fixtures/SampleApplication`. Use **Open snap
 
 ## Safe mode and `--trust`
 
-Loading a project with MSBuild runs build logic from the repository. Seamline therefore defaults to **safe mode**: it reads project files as XML, compiles sources against the framework reference assemblies, and never evaluates MSBuild or runs source generators. Package types stay unresolved and every edge is capped at `high` confidence.
+Loading a project with MSBuild runs build logic from the repository. Seamline therefore defaults to **safe mode**: it reads project files, `Directory.Build.props` and `Directory.Packages.props` as XML, compiles sources against the framework reference assemblies, and never evaluates MSBuild or runs source generators. Every edge is capped at `high` confidence.
+
+NuGet packages that are already in your local cache are referenced as metadata, with their dependencies taken from each `.nuspec`. Add `--fetch-packages` to download missing ones from nuget.org. Only `lib/` and `ref/` assemblies are extracted (to `~/.seamline/packages`) and read; no package scripts, targets or analyzers run. On Microsoft eShop this lifts resolved references from 31% to 84% without executing any of its build.
 
 Pass `--trust` on code you would build anyway, such as your own repositories or CI:
 

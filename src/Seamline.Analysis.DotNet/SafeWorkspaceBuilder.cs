@@ -15,7 +15,7 @@ internal static partial class SafeWorkspaceBuilder
         ["System.Net.Http.Json", "Microsoft.AspNetCore.Builder", "Microsoft.AspNetCore.Hosting", "Microsoft.AspNetCore.Http", "Microsoft.AspNetCore.Routing",
          "Microsoft.Extensions.Configuration", "Microsoft.Extensions.DependencyInjection", "Microsoft.Extensions.Hosting", "Microsoft.Extensions.Logging"];
 
-    public static LoadedWorkspace Build(string entryPath)
+    public static LoadedWorkspace Build(string entryPath, SafePackageResolver packages)
     {
         var root = Path.GetDirectoryName(entryPath)!;
         var projectPaths = ProjectsOf(entryPath);
@@ -25,6 +25,9 @@ internal static partial class SafeWorkspaceBuilder
         var ids = projectPaths.ToDictionary(p => p, _ => ProjectId.CreateNewId(), StringComparer.OrdinalIgnoreCase);
         var frameworkReferences = FrameworkReferences(includeAspNet: false);
         var webReferences = FrameworkReferences(includeAspNet: true);
+        var frameworkNames = Names(frameworkReferences);
+        var webNames = Names(webReferences);
+        var packageRequests = projectPaths.ToDictionary(p => p, PackagesOf, StringComparer.OrdinalIgnoreCase);
 
         var directReferences = projectPaths.ToDictionary(
             p => p,
@@ -65,7 +68,12 @@ internal static partial class SafeWorkspaceBuilder
                     nullableContextOptions: NullableContextOptions.Enable),
                 parseOptions: new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: ["NET", .. defines]),
                 projectReferences: projectReferences,
-                metadataReferences: isWeb ? webReferences : frameworkReferences);
+                metadataReferences: [
+                    .. isWeb ? webReferences : frameworkReferences,
+                    .. packages.Resolve(
+                        new[] { projectPath }.Concat(Transitive(projectPath, directReferences)).SelectMany(p => packageRequests.GetValueOrDefault(p) ?? []),
+                        isWeb ? webNames : frameworkNames),
+                ]);
             solution = solution.AddProject(info);
 
             foreach (var file in SourceFiles(directory))
@@ -81,7 +89,10 @@ internal static partial class SafeWorkspaceBuilder
             }
         }
 
-        return new LoadedWorkspace(solution, root, entryPath, AnalysisMode.Safe, failures, projectPaths);
+        var notes = packages.Missing.Count == 0
+            ? []
+            : new List<string> { $"{packages.Missing.Count} NuGet packages were not in the local cache and were not referenced: {string.Join(", ", packages.Missing.Distinct().Order(StringComparer.Ordinal).Take(10))}{(packages.Missing.Count > 10 ? ", ..." : string.Empty)}. Use --fetch-packages to download them as metadata." };
+        return new LoadedWorkspace(solution, root, entryPath, AnalysisMode.Safe, failures, projectPaths) { Notes = notes };
     }
 
     public static IReadOnlyList<string> ProjectsOf(string entryPath)
@@ -119,6 +130,22 @@ internal static partial class SafeWorkspaceBuilder
                     && !nested.Exists(n => f.StartsWith(n + Path.DirectorySeparatorChar, StringComparison.Ordinal));
             })
             .Order(StringComparer.Ordinal);
+    }
+
+    private static HashSet<string> Names(IEnumerable<MetadataReference> references) =>
+        references.OfType<PortableExecutableReference>().Select(r => Path.GetFileNameWithoutExtension(r.FilePath!)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static List<PackageRequest> PackagesOf(string projectPath)
+    {
+        if (!File.Exists(projectPath))
+        {
+            return [];
+        }
+
+        var central = CentralPackageVersions.For(Path.GetDirectoryName(projectPath)!);
+        return [.. ProjectFile.Read(projectPath).PackageReferences
+            .Select(r => new PackageRequest(r.Include, SafePackageResolver.LowerBound(r.Version ?? central.GetValueOrDefault(r.Include) ?? string.Empty)))
+            .Where(r => r.Version.Length > 0 && !r.Version.Contains('$', StringComparison.Ordinal) && !r.Version.Contains('*', StringComparison.Ordinal))];
     }
 
     private static string? Property(IEnumerable<XDocument> documents, string name) =>
