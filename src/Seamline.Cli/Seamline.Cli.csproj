@@ -13,6 +13,9 @@
     <PackageReference Include="System.CommandLine" />
     <PackageReference Include="Spectre.Console" />
   </ItemGroup>
+  <ItemGroup Condition="Exists('..\..\dashboard\dist\index.html')">
+    <Content Include="..\..\dashboard\dist\**" LinkBase="dashboard" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Seamline.Analysis.DotNet\Seamline.Analysis.DotNet.csproj" />
     <ProjectReference Include="..\Seamline.Migration\Seamline.Migration.csproj" />

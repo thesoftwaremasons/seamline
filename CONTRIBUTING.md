@@ -8,8 +8,11 @@ You need the .NET 10 SDK.
 
 ```bash
 dotnet build
+dotnet restore fixtures/SampleApplication/src/Shop.Web/Shop.Web.csproj
 dotnet test
 ```
+
+The restore lets the trusted-mode tests load the sample application with MSBuild. `Shop.Broken` is left out on purpose, because it references a package that does not exist.
 
 The CI matrix runs on Linux, Windows and macOS. Output must be byte-identical across all three, so anything that touches serialization needs a determinism test.
 

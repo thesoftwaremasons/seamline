@@ -212,4 +212,14 @@ export interface Snapshot {
   coverage: Coverage
   metrics?: MetricsDocument
   extractions: ExtractionReport[]
+  manifest?: SnapshotManifest
+}
+
+export interface SnapshotManifest {
+  snapshotId: string
+  input: string
+  mode: string
+  createdAt: string
+  status: string
+  files: string[]
 }

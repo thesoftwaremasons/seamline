@@ -116,13 +116,19 @@ A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency grap
 
 ![Seamline dashboard showing the Shop.Inventory extraction report](docs/images/dashboard.png)
 
+Build it once, then open your latest snapshot with `seamline dashboard`:
+
 ```bash
 cd dashboard
-npm install
-npm run dev
+npm ci
+npm run build
+cd ..
+dotnet run --project src/Seamline.Cli -- dashboard path/to/your/solution-folder
 ```
 
-It opens with a sample snapshot of `fixtures/SampleApplication`. Use **Open snapshot folder** to load one of your own from `.seamline/snapshots/<id>/`. Everything runs in the browser, and no code or results leave your machine.
+The command finds the `.seamline` folder, serves the dashboard on `http://localhost:5178` (or the next free port) with the latest snapshot loaded, and opens your browser. Use `--snapshot <id>` for an older snapshot, `--port` to pick a port and `--no-open` to skip the browser. The server listens on localhost only and serves nothing but the dashboard and that snapshot's JSON files.
+
+For working on the dashboard itself, `npm run dev` starts it with a sample snapshot of `fixtures/SampleApplication`. **Open snapshot folder** also loads your own: pick the `.seamline` folder (the newest snapshot in it is used) or one `snapshots/<id>` folder. The header shows which snapshot is loaded. Everything runs in the browser, and no code or results leave your machine.
 
 If the repository sits in a folder whose path contains `#` (for example `C:\Users\me\c#workspace`), Vite cannot load the app, and `npm run dev` stops with an explanation. Move the repository, or map the folder to a drive letter first: `subst A: "C:\Users\me\c#workspace"`, then run from `A:\seamline\dashboard`.
 

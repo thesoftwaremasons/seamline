@@ -97,6 +97,7 @@ internal static class AnalyzeCommand
                 ConsoleReport.Summary(console, Path.GetFileName(input), result, findings);
                 ConsoleReport.Findings(console, findings, directory);
                 extractions.ForEach(e => ConsoleReport.Extraction(console, e));
+                console.MarkupLine(Markup.Escape($"Open it in the dashboard: seamline dashboard \"{Path.GetDirectoryName(Path.GetDirectoryName(directory))}\""));
             }
 
             return ExitCodes.Success;

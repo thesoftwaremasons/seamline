@@ -7,7 +7,7 @@ import FindingsList from './components/FindingsList.vue'
 import GraphView from './components/GraphView.vue'
 import MetricsView from './components/MetricsView.vue'
 import { GraphIndex, levelFor, type Level } from './model/graph'
-import { loadFromFiles, loadFromUrl } from './model/snapshot'
+import { loadFromFiles, loadFromUrl, picked, servedSnapshot } from './model/snapshot'
 import type { Evidence, Finding, Snapshot } from './model/types'
 
 const snapshot = shallowRef<Snapshot | null>(null)
@@ -111,24 +111,32 @@ function show(loaded: Snapshot) {
 }
 
 async function openFiles(event: Event) {
-  const files = (event.target as HTMLInputElement).files
-  if (!files) return
+  const input = event.target as HTMLInputElement
+  const files = input.files
+  if (!files || files.length === 0) return
   try {
-    show(await loadFromFiles(Array.from(files)))
+    show(await loadFromFiles(Array.from(files, picked)))
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    input.value = ''
+  }
+}
+
+async function load(base: string) {
+  try {
+    show(await loadFromUrl(base))
   } catch (e) {
     error.value = (e as Error).message
   }
 }
 
-async function loadSample() {
-  try {
-    show(await loadFromUrl('./sample'))
-  } catch (e) {
-    error.value = (e as Error).message
-  }
-}
+const served = ref(false)
 
-onMounted(loadSample)
+onMounted(async () => {
+  served.value = await servedSnapshot('./snapshot')
+  await load(served.value ? './snapshot' : './sample')
+})
 </script>
 
 <template>
@@ -138,12 +146,17 @@ onMounted(loadSample)
         <strong>Seamline</strong>
         <span class="muted">evidence-backed architecture analysis</span>
       </div>
+      <div v-if="snapshot" class="loaded muted">
+        <template v-if="snapshot.manifest">{{ snapshot.manifest.input }} · {{ snapshot.manifest.snapshotId }} · {{ new Date(snapshot.manifest.createdAt).toLocaleString() }}</template>
+        <template v-else>Sample snapshot</template>
+      </div>
       <div class="actions">
         <label class="file">
           Open snapshot folder
           <input type="file" webkitdirectory multiple @change="openFiles" />
         </label>
-        <button @click="loadSample">Sample</button>
+        <button v-if="served" @click="load('./snapshot')">Latest snapshot</button>
+        <button @click="load('./sample')">Sample</button>
       </div>
     </header>
 
@@ -235,6 +248,12 @@ onMounted(loadSample)
 .actions {
   display: flex;
   gap: 8px;
+}
+
+.loaded {
+  margin-left: auto;
+  margin-right: 16px;
+  font-size: 13px;
 }
 
 .file {
