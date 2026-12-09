@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="src/Shop.Broken/Shop.Broken.csproj" />
   <Project Path="src/Shop.Customers/Shop.Customers.csproj" />
+  <Project Path="src/Shop.Data/Shop.Data.csproj" />
   <Project Path="src/Shop.Inventory/Shop.Inventory.csproj" />
   <Project Path="src/Shop.Orders/Shop.Orders.csproj" />
   <Project Path="src/Shop.Payments/Shop.Payments.csproj" />

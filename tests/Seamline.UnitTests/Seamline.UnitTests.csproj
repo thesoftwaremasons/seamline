@@ -13,6 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Seamline.Graph\Seamline.Graph.csproj" />
-    <ProjectReference Include="..\..\src\Seamline.Findings\Seamline.Findings.csproj" />
+    <ProjectReference Include="..\..\src\Seamline.Migration\Seamline.Migration.csproj" />
   </ItemGroup>
 </Project>

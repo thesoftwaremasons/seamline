@@ -12,6 +12,9 @@ internal sealed partial class RoslynGraphBuilder
     public const string AdapterVersion = "0.1.0";
 
     private static readonly EvidenceProducer Producer = new(AdapterName, AdapterVersion);
+    private static readonly HashSet<string> WriteOperations =
+        ["Add", "AddAsync", "AddRange", "AddRangeAsync", "Update", "UpdateRange", "Remove", "RemoveRange", "Attach", "AttachRange", "ExecuteUpdate", "ExecuteUpdateAsync", "ExecuteDelete", "ExecuteDeleteAsync"];
+
     private static readonly HashSet<string> MissingReferenceCodes = ["CS0246", "CS0234", "CS0012", "CS0400", "CS0518"];
     private static readonly HashSet<string> ReflectionApis =
     [
@@ -29,6 +32,7 @@ internal sealed partial class RoslynGraphBuilder
     private readonly Dictionary<string, int> _unresolvedByReason = new(StringComparer.Ordinal);
     private readonly List<FailedProject> _failed = [];
     private readonly HashSet<string> _inputFiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Node> _tablesByProperty = new(StringComparer.Ordinal);
     private Node _workspaceNode = null!;
     private int _documents;
     private int _generatedDocuments;
@@ -68,6 +72,11 @@ internal sealed partial class RoslynGraphBuilder
             var node = _graph.AddNode(NodeKind.Project, key, Path.GetFileNameWithoutExtension(failure.ProjectPath), container.Id, language: "csharp");
             node.Attributes["loaded"] = false;
             _failed.Add(new FailedProject(node.Id, failure.Message, 1));
+        }
+
+        foreach (var project in projects)
+        {
+            await DiscoverTablesAsync(project, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (var project in projects)
@@ -161,6 +170,60 @@ internal sealed partial class RoslynGraphBuilder
             new DocumentWalker(this, model, Relative(document.FilePath), cancellationToken).Walk(await tree.GetRootAsync(cancellationToken).ConfigureAwait(false));
         }
     }
+
+    private async Task DiscoverTablesAsync(Project project, CancellationToken cancellationToken)
+    {
+        var compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false);
+        if (compilation is null)
+        {
+            return;
+        }
+
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var root = await tree.GetRootAsync(cancellationToken).ConfigureAwait(false);
+            var model = compilation.GetSemanticModel(tree);
+            foreach (var property in root.DescendantNodes().OfType<PropertyDeclarationSyntax>())
+            {
+                if (DbSetEntity(property.Type) is not { } entityType
+                    || model.GetDeclaredSymbol(property, cancellationToken) is not { } symbol
+                    || PropertyKey(symbol) is not { } key)
+                {
+                    continue;
+                }
+
+                var entity = model.GetTypeInfo(entityType, cancellationToken).Type;
+                var name = TableName(entity) ?? property.Identifier.ValueText;
+                var table = _graph.AddNode(NodeKind.Table, $"table:{name}", name, _workspaceNode.Id);
+                if (entity is not null && entity.TypeKind != TypeKind.Error)
+                {
+                    table.Attributes.TryAdd("entity", entity.ToDisplayString());
+                }
+
+                var location = Location(tree, property.Span);
+                var evidence = new Evidence(StableId.ForEvidence("roslyn.semantic.dbset_declaration", location, table.Id), EvidenceCategory.CompilerResolved, "roslyn.semantic.dbset_declaration", Producer, location, table.Id);
+                _graph.AddEvidence(evidence);
+                table.Evidence.Add(evidence.Id);
+                _tablesByProperty[key] = table;
+            }
+        }
+    }
+
+    private static TypeSyntax? DbSetEntity(TypeSyntax type) => type switch
+    {
+        NullableTypeSyntax nullable => DbSetEntity(nullable.ElementType),
+        QualifiedNameSyntax qualified => DbSetEntity(qualified.Right),
+        GenericNameSyntax { Identifier.ValueText: "DbSet", TypeArgumentList.Arguments: [var entity] } => entity,
+        _ => null,
+    };
+
+    private static string? TableName(ITypeSymbol? entity) =>
+        entity?.GetAttributes()
+            .FirstOrDefault(a => a.AttributeClass?.Name is "TableAttribute" or "Table")
+            ?.ConstructorArguments.FirstOrDefault().Value as string;
+
+    private static string? PropertyKey(IPropertySymbol property) =>
+        property.OriginalDefinition.GetDocumentationCommentId() is { } id ? $"{property.ContainingAssembly?.Name}|{id}" : null;
 
     private void AddProjectReferences(Project project, Node projectNode, List<Project> projects)
     {
@@ -611,6 +674,17 @@ internal sealed partial class RoslynGraphBuilder
             }
 
             var expression = name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? (SyntaxNode)access : name;
+            if (PropertyKey(property) is { } key && _owner._tablesByProperty.TryGetValue(key, out var table))
+            {
+                var operation = expression.Parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax } call && call.Expression == expression
+                    ? call.Name.Identifier.ValueText
+                    : null;
+                var kind = operation is not null && WriteOperations.Contains(operation) ? EdgeKind.Writes : EdgeKind.Reads;
+                var via = new SortedDictionary<string, object>(StringComparer.Ordinal) { ["via"] = "ef_core_dbset" };
+                _owner.AddEdge(source, kind, table, "roslyn.semantic.dbset_access", EvidenceCategory.CompilerResolved, Location(name), _context.For(name), via);
+                return;
+            }
+
             var isWrite = expression.Parent is AssignmentExpressionSyntax assignment && assignment.Left == expression;
             var accessor = isWrite ? property.OriginalDefinition.SetMethod : property.OriginalDefinition.GetMethod;
             if (accessor is null || _owner.NodeFor(accessor) is not { } target || target == source)

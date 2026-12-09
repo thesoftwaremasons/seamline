@@ -124,7 +124,7 @@ public class PlantedFactsTests
 
         Assert.Contains(findings.Findings, f => f.RuleId == "SL-COV-002" && f.Subjects.Nodes.Contains(result.Graph.Nodes.Single(n => n.Kind == NodeKind.Project && n.Name == "Shop.Broken").Id));
         Assert.Contains(result.Graph.Edges, e => e.UnresolvedReason == UnresolvedReason.MissingReference);
-        Assert.Equal(7, result.Coverage.Projects.Loaded);
+        Assert.Equal(8, result.Coverage.Projects.Loaded);
     }
 
     [Fact]

@@ -3,13 +3,14 @@ using Seamline.Analysis.DotNet;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
+using Seamline.Migration;
 using Spectre.Console;
 
 namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, string? output, bool json, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, string? output, IReadOnlyList<string> extract, bool json, CancellationToken cancellationToken)
     {
         var input = InputResolver.Resolve(path, out var error);
         if (input is null)
@@ -23,8 +24,20 @@ internal static class AnalyzeCommand
         {
             var result = await DotNetAnalyzer.AnalyzeAsync(input, mode, cancellationToken).ConfigureAwait(false);
             var findings = FindingsDocument.Evaluate(result.Graph, result.Coverage);
+            var extractions = new List<ExtractionReport>();
+            foreach (var selector in extract)
+            {
+                if (ModuleBoundary.Resolve(result.Graph, selector) is not { } module)
+                {
+                    await Console.Error.WriteLineAsync($"No project or namespace named '{selector}' was found.").ConfigureAwait(false);
+                    return ExitCodes.UsageError;
+                }
+
+                extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id));
+            }
+
             var outputRoot = output ?? Path.Combine(Path.GetDirectoryName(input)!, ".seamline");
-            var directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, cancellationToken).ConfigureAwait(false);
+            var directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, cancellationToken).ConfigureAwait(false);
 
             if (json)
             {
@@ -35,6 +48,7 @@ internal static class AnalyzeCommand
                     result.Coverage,
                     Nodes = result.Graph.Nodes.Count,
                     Edges = result.Graph.Edges.Count,
+                    Extractions = extractions.Select(e => new { e.Module, e.Summary }),
                     Findings = findings.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
                 };
                 Console.WriteLine(JsonSerializer.Serialize(summary, SeamlineJson.Options));
@@ -42,6 +56,7 @@ internal static class AnalyzeCommand
             else
             {
                 Render(result, findings, directory);
+                extractions.ForEach(RenderExtraction);
             }
 
             return ExitCodes.Success;
@@ -92,5 +107,23 @@ internal static class AnalyzeCommand
         }
 
         AnsiConsole.MarkupLine($"{findings.Findings.Count} findings. Snapshot written to {Markup.Escape(directory)}");
+    }
+
+    private static void RenderExtraction(ExtractionReport report)
+    {
+        var s = report.Summary;
+        AnsiConsole.WriteLine();
+        AnsiConsole.Write(new Rule($"Extraction impact: {Markup.Escape(report.Module)}").LeftJustified());
+        AnsiConsole.MarkupLine($"{s.ModuleTypes} types, {s.ModuleMethods} methods. Calls in: [bold]{s.InboundCallEdges}[/], calls out: [bold]{s.OutboundCallEdges}[/], contract types: [bold]{s.ContractTypes}[/]");
+        AnsiConsole.MarkupLine($"Network N+1 risks: [bold]{s.CallsInLoops}[/], split transactions: [bold]{s.SplitTransactions}[/], shared tables: [bold]{s.SharedTables}[/]");
+
+        foreach (var finding in report.Findings)
+        {
+            AnsiConsole.MarkupLine($"  [bold]{WireName.Of(finding.Severity)}[/] {finding.RuleId} {Markup.Escape(finding.Message)}");
+            if (finding.Remediation is not null)
+            {
+                AnsiConsole.MarkupLine($"    [grey]{Markup.Escape(finding.Remediation)}[/]");
+            }
+        }
     }
 }

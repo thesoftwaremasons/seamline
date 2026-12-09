@@ -26,6 +26,38 @@ Graph: 94 nodes, 73 edges
 │ info  │ SL-DYN-001   │ PluginLoader.Load calls code through reflection                                                               │
 ```
 
+## Extraction impact
+
+Before you carve a module out of a monolith, ask Seamline what will break:
+
+```bash
+seamline analyze MySolution.sln --trust --extract Shop.Inventory
+```
+
+`--extract` takes a project name or a namespace prefix, and can be repeated. Seamline treats the module as a future service and reports:
+
+| Rule | What it finds |
+|---|---|
+| `SL-EXT-001` | A call that crosses the boundary from inside a loop. After extraction, each iteration is a network round trip (an N+1). |
+| `SL-EXT-002` | A transaction whose calls and table writes would end up in two services. |
+| `SL-EXT-003` | A table the module and the rest of the system both use. Critical when both sides write it. |
+| `SL-EXT-004` | A two-way dependency, so the new service and the monolith would call each other. |
+
+The report also lists the inbound and outbound calls, the tables that move with the module, and the types that become API contracts. On the sample application:
+
+```text
+── Extraction impact: Shop.Inventory ──────────────────────────────────
+2 types, 3 methods. Calls in: 2, calls out: 0, contract types: 1
+Network N+1 risks: 1, split transactions: 1, shared tables: 1
+  critical SL-EXT-002 OrderService.Checkout opens a transaction covering IInventoryService.Reserve
+           (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)
+  major    SL-EXT-001 OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop
+  major    SL-EXT-003 Shop.Inventory uses Products (writes from InventoryService.Discontinue),
+           and so does the rest of the system (reads from OrderService.Quote)
+```
+
+Loops include `foreach`, `for`, `while`, `do`, LINQ-to-objects lambdas and `Parallel`. `IQueryable` lambdas are not loops, because they turn into SQL. Tables come from EF Core `DbSet` properties, using the `[Table]` name when one is set.
+
 ## Safe mode and `--trust`
 
 Loading a project with MSBuild runs build logic from the repository. Seamline therefore defaults to **safe mode**: it reads project files as XML, compiles sources against the framework reference assemblies, and never evaluates MSBuild or runs source generators. Package types stay unresolved and every edge is capped at `high` confidence.
@@ -46,6 +78,7 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `graph.json` | Nodes, edges with every call site, and the evidence for each |
 | `findings.json` | Cycles, coverage problems and dynamic calls, each with severity, confidence and evidence |
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
+| `extraction-<module>.json` | The extraction impact report for each `--extract` module |
 | `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
 

@@ -1,3 +1,4 @@
+using Shop.Data;
 using Shop.Inventory;
 using Shop.Orders.Domain;
 using Shop.Payments;
@@ -10,7 +11,8 @@ public sealed class OrderService(
     IInventoryService inventory,
     IPaymentGateway gateway,
     PaymentLedger payments,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ShopDbContext db)
 {
     public async Task<bool> PlaceAsync(Order order)
     {
@@ -33,8 +35,12 @@ public sealed class OrderService(
         orders.Add(order);
         inventory.Reserve(order.Lines[0].Sku, order.Lines[0].Quantity);
         payments.Record(order.Id, order.Total);
+        db.Orders.Add(new OrderRecord { Id = order.Id, Total = order.Total });
         transaction.Commit();
     }
+
+    public decimal Quote(IEnumerable<string> skus) =>
+        db.Products.Where(p => skus.Contains(p.Sku)).Sum(p => p.Price);
 
     public Order? Find(Guid id) => orders.Get(id);
 

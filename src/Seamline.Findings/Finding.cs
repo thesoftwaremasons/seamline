@@ -34,6 +34,8 @@ public sealed record Finding(
     IReadOnlyList<string> Limitations)
 {
     public IReadOnlyList<string> Assumptions { get; init; } = [];
+
+    public string? Remediation { get; init; }
 }
 
 public interface IRule
