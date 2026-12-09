@@ -90,5 +90,34 @@ dashboard.SetAction((result, cancellationToken) => DashboardCommand.RunAsync(
     result.GetValue(export),
     cancellationToken));
 
-var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, mcp, dashboard };
+var checkPath = new Argument<string>("path")
+{
+    Description = "A folder that holds a .seamline snapshot folder, or the .seamline folder itself.",
+    DefaultValueFactory = _ => ".",
+};
+var checkSnapshot = new Option<string?>("--snapshot") { Description = "The snapshot id to check. Defaults to the latest." };
+var failOn = new Option<string>("--fail-on") { Description = "Lowest severity that fails the check.", DefaultValueFactory = _ => "major" };
+failOn.AcceptOnlyFromAmong("info", "minor", "major", "critical");
+var baseline = new Option<string?>("--baseline") { Description = "A findings.json, or a snapshot folder, whose findings are accepted. Only new findings fail the check." };
+var checkFormat = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
+checkFormat.AcceptOnlyFromAmong("text", "json");
+var checkNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
+var check = new Command("check", "Fail (exit code 1) when the latest snapshot has new findings at or above a severity. For CI; run seamline analyze first.")
+{
+    checkPath,
+    checkSnapshot,
+    failOn,
+    baseline,
+    checkFormat,
+    checkNoColor,
+};
+check.SetAction((result, _) => CheckCommand.RunAsync(
+    result.GetValue(checkPath)!,
+    result.GetValue(checkSnapshot),
+    result.GetValue(failOn)!,
+    result.GetValue(baseline),
+    result.GetValue(checkFormat) == "json",
+    result.GetValue(checkNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
+
+var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, dashboard, mcp };
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

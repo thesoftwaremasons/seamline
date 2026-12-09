@@ -140,6 +140,24 @@ For working on the dashboard itself, `npm run dev` starts it with a sample snaps
 
 If the repository sits in a folder whose path contains `#` (for example `C:\Users\me\c#workspace`), Vite cannot load the app, and `npm run dev` stops with an explanation. Move the repository, or map the folder to a drive letter first: `subst A: "C:\Users\me\c#workspace"`, then run from `A:\seamline\dashboard`.
 
+## Use it in CI
+
+`seamline check` turns the latest snapshot into a pass or fail. It exits with code 1 when there are findings at or above `--fail-on` (`info`, `minor`, `major` or `critical`; default `major`) that are not in the baseline.
+
+```bash
+seamline analyze MyApp.sln
+seamline check . --fail-on major --baseline architecture/findings.json
+```
+
+A baseline is a `findings.json` from an earlier snapshot, committed to your repository, so existing debt is accepted and only new findings fail the build. Finding ids are stable across runs, so a finding keeps its id until the code behind it changes. `--format json` prints the result as JSON.
+
+On GitHub Actions each failing finding is also written as an annotation, so it shows on the line that caused it in the pull request:
+
+```yaml
+- run: dotnet run --project path/to/Seamline/src/Seamline.Cli -- analyze MyApp.sln
+- run: dotnet run --project path/to/Seamline/src/Seamline.Cli -- check . --baseline architecture/findings.json
+```
+
 ## Use it from an AI agent (MCP)
 
 `seamline mcp` serves saved snapshots over the [Model Context Protocol](https://modelcontextprotocol.io/) on stdio, so a coding agent can ask architecture questions and get answers backed by source locations instead of guessing from the files it happened to open.
@@ -217,6 +235,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | Code | Meaning |
 |---|---|
 | 0 | Success |
+| 1 | `seamline check` found new findings at or above `--fail-on` |
 | 3 | Analysis failed |
 | 4 | Usage error |
 | 130 | Cancelled |
