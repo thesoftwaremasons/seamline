@@ -65,6 +65,20 @@ public class ExtractionImpactAnalyzerTests
         Assert.Equal(Severity.Critical, finding.Severity);
     }
 
+    [Fact]
+    public void Ignores_callers_in_test_projects()
+    {
+        var (graph, _, callee) = TwoModules();
+        var test = Method(graph, "Stock.Tests", "Stock.Tests.InventoryTests", "Reserves");
+        graph.FindByKey(NodeKind.Project, "proj:Stock.Tests")!.Attributes["isTest"] = true;
+        Call(graph, test, callee, 10, new CallContext(1, ["foreach"], null));
+
+        var report = Analyze(graph, "Stock");
+
+        Assert.Empty(report.Findings);
+        Assert.Empty(report.Inbound);
+    }
+
     private static ExtractionReport Analyze(ArchitectureGraph graph, string module) =>
         ExtractionImpactAnalyzer.Analyze(graph, ModuleBoundary.Resolve(graph, module)!, "s_test");
 

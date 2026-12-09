@@ -39,6 +39,14 @@ public sealed class OrderService(
         transaction.Commit();
     }
 
+    public async Task CheckoutAndNotify(Order order)
+    {
+        var transaction = await unitOfWork.BeginTransactionAsync();
+        inventory.Reserve(order.Lines[0].Sku, order.Lines[0].Quantity);
+        await unitOfWork.CommitTransactionAsync(transaction);
+        payments.Record(order.Id, order.Total);
+    }
+
     public decimal Quote(IEnumerable<string> skus) =>
         db.Products.Where(p => skus.Contains(p.Sku)).Sum(p => p.Price);
 

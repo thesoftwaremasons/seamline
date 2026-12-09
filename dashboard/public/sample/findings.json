@@ -1,7 +1,7 @@
 {
   "schema": "urn:seamline:schema:findings:0.1.0",
   "schemaVersion": "0.1.0",
-  "snapshotId": "s_e8921b03cfe5cdb3",
+  "snapshotId": "s_f826d74739d0e050",
   "findings": [
     {
       "id": "f_1f6de09d9afc9d4e",
@@ -26,7 +26,7 @@
       },
       "evidence": [
         "e_2369e88ae005f7c4",
-        "e_daa7b6bf38bebaf5",
+        "e_dc5ad1c2bd6364cd",
         "e_fb332d2dceb76ad2",
         "e_fcd52be7aef7f909",
         "e_fd5ab4c61b445556"
@@ -57,45 +57,57 @@
           "n_e28308ddc8ff2cb9"
         ],
         "edges": [
+          "r_066eb2d56a98d31e",
           "r_1263bca0f4e7d4e5",
           "r_1fb1f6e5b10fcd25",
+          "r_406eeb9fe9c88461",
           "r_41c2349c9163c93e",
           "r_4a26eea7b9f6d305",
           "r_67207916cd1ce234",
+          "r_6910dda713b3af21",
           "r_8ba9657a6cfb61c3",
           "r_967e533cd214dd73",
+          "r_a02a6d176665ae0f",
           "r_b1f090c8b1f11a30",
           "r_b9510d24e8ad2105",
           "r_bd57288871a3e927",
           "r_c488df6c339ff643",
           "r_d830890e8e25234a",
           "r_dbe0b3adeac3206e",
+          "r_eba3ce2f3942a630",
           "r_ee16f3f3dd315d6e",
           "r_f3a81423c8057baf",
           "r_faffba54e264245b"
         ]
       },
       "evidence": [
+        "e_0f04127683e32055",
         "e_1ed811b08b9919e4",
         "e_256dbbcc3401c014",
         "e_2c857304a4954762",
         "e_30aeee9b4a644506",
-        "e_47aa051e619ba0fe",
         "e_5399922a131d7cc1",
+        "e_6548c70cc7a7a80d",
         "e_68e61fc311aa10c8",
         "e_86bcad4041b6c617",
         "e_88c17af74abd3d94",
-        "e_89c90e113b8c2546",
+        "e_8c60730299a517d0",
+        "e_8eec26b75049c03f",
         "e_91c3d50b89fe66e2",
+        "e_939e03a898b76436",
         "e_957312ab6ad72692",
         "e_a2afec13c3c01b5d",
         "e_a74ccabeb84f9d9f",
+        "e_abf21b46b7331d20",
         "e_ac62a48e151d09bd",
-        "e_bd5c4d6b2b2e7ff7",
+        "e_aebe1d127d6f35fb",
+        "e_bcdff2848e4f8465",
         "e_d17df3bd4347a93b",
+        "e_df86b1799a38d28e",
         "e_e2c5102304cdf03a",
         "e_e4ca1c79b85d6fc0",
         "e_eb30cfc65b3cdfb2",
+        "e_ef3d3296876aa604",
         "e_f9f392038d7a0616"
       ],
       "evidenceMode": "conjunctive",
@@ -104,12 +116,46 @@
       "metrics": {
         "cycleSize": 2,
         "edgeCount": 2,
-        "underlyingEdges": 16
+        "underlyingEdges": 21
       },
       "limitations": [
         "Interface and virtual calls are linked to the declared member only."
       ],
       "assumptions": []
+    },
+    {
+      "id": "f_18483f2c12f8afbd",
+      "ruleId": "SL-DATA-001",
+      "title": "Database query inside a loop",
+      "category": "data",
+      "severity": "major",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_d9afcfe3bceaf460",
+          "n_047faa448d01eccf"
+        ],
+        "edges": [
+          "r_5213693be7e961c1"
+        ]
+      },
+      "evidence": [
+        "e_5d41f3e0ec6903d5"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "InventoryService.Available reads stock_items inside a foreach loop (src/Shop.Inventory/InventoryService.cs:30:25)",
+      "explanation": "Each iteration issues its own database round trip, so the cost grows with the size of the collection. This is the classic N+1 query.",
+      "metrics": {
+        "loopDepth": 1,
+        "sites": 1
+      },
+      "limitations": [
+        "Only EF Core DbSet access is detected. A call into a helper that queries is not followed."
+      ],
+      "assumptions": [
+        "The loop runs more than once in production."
+      ],
+      "remediation": "Load the stock_items rows for the whole collection in one query before the loop, for example with Where(x => ids.Contains(x.Id))."
     },
     {
       "id": "f_d3a443fe4f062534",
@@ -131,7 +177,7 @@
       "evidence": [
         "e_18b4bd8f8d1e44a7",
         "e_98ee1498da8acc8b",
-        "e_9c9389b6609f586f"
+        "e_a54d92c7a463d704"
       ],
       "evidenceMode": "disjunctive",
       "message": "3 of 5 references could not be resolved.",
@@ -166,7 +212,7 @@
       },
       "evidence": [
         "e_2369e88ae005f7c4",
-        "e_daa7b6bf38bebaf5",
+        "e_dc5ad1c2bd6364cd",
         "e_fb332d2dceb76ad2",
         "e_fcd52be7aef7f909",
         "e_fd5ab4c61b445556"
@@ -243,7 +289,7 @@
         ]
       },
       "evidence": [
-        "e_aaf6599abc5001e2"
+        "e_243c1addafc9b7b1"
       ],
       "evidenceMode": "disjunctive",
       "message": "PluginLoader.Load → reflection:System.Activator.CreateInstance",
@@ -270,7 +316,7 @@
         ]
       },
       "evidence": [
-        "e_6ea7e9f73fb2b190"
+        "e_89d63e0d730dcbac"
       ],
       "evidenceMode": "disjunctive",
       "message": "PluginLoader.Describe → dynamic:plugin.Describe",

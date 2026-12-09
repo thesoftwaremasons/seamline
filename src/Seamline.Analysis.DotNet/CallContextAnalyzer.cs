@@ -8,8 +8,6 @@ namespace Seamline.Analysis.DotNet;
 
 internal sealed class CallContextAnalyzer
 {
-    private static readonly HashSet<string> TransactionStarts = ["BeginTransaction", "BeginTransactionAsync"];
-    private static readonly HashSet<string> TransactionEnds = ["Commit", "CommitAsync", "Complete"];
     private static readonly HashSet<string> IteratingTypes = ["System.Linq.Enumerable", "System.Linq.ParallelEnumerable", "System.Threading.Tasks.Parallel"];
 
     private readonly SemanticModel _model;
@@ -96,8 +94,13 @@ internal sealed class CallContextAnalyzer
     private static bool IsTransactionBoundary(SyntaxNode node)
     {
         var name = InvokedName(node);
-        return name is not null && (TransactionStarts.Contains(name) || TransactionEnds.Contains(name));
+        return name is not null && (IsTransactionStart(name) || IsTransactionEnd(name));
     }
+
+    private static bool IsTransactionStart(string name) => name.StartsWith("BeginTransaction", StringComparison.Ordinal);
+
+    private static bool IsTransactionEnd(string name) =>
+        name.StartsWith("Commit", StringComparison.Ordinal) || name is "Complete" or "Rollback" or "RollbackAsync";
 
     private IReadOnlyList<(TextSpan Region, string Id)> TransactionsIn(SyntaxNode body)
     {
@@ -109,12 +112,12 @@ internal sealed class CallContextAnalyzer
         var regions = new List<(TextSpan, string)>();
         var invocations = body.DescendantNodes().OfType<InvocationExpressionSyntax>().ToList();
         var starts = body.DescendantNodes().Where(n =>
-            (n is InvocationExpressionSyntax && InvokedName(n) is { } name && TransactionStarts.Contains(name))
+            (n is InvocationExpressionSyntax && InvokedName(n) is { } name && IsTransactionStart(name))
             || (n is ObjectCreationExpressionSyntax creation && creation.Type.ToString().EndsWith("TransactionScope", StringComparison.Ordinal)));
 
         foreach (var start in starts)
         {
-            var end = invocations.FirstOrDefault(i => i.SpanStart > start.Span.End && TransactionEnds.Contains(InvokedName(i) ?? string.Empty))?.Span.End
+            var end = invocations.FirstOrDefault(i => i.SpanStart > start.Span.End && IsTransactionEnd(InvokedName(i) ?? string.Empty))?.Span.End
                 ?? start.Ancestors().OfType<BlockSyntax>().FirstOrDefault()?.Span.End
                 ?? body.Span.End;
             var line = start.GetLocation().GetLineSpan().StartLinePosition;

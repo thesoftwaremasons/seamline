@@ -8,4 +8,8 @@ public interface ITransaction : IDisposable
 public interface IUnitOfWork
 {
     ITransaction BeginTransaction();
+
+    Task<ITransaction> BeginTransactionAsync();
+
+    Task CommitTransactionAsync(ITransaction transaction);
 }

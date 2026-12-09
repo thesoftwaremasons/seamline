@@ -1,20 +1,27 @@
 {
   "schema": "urn:seamline:schema:extraction:0.1.0",
   "schemaVersion": "0.1.0",
-  "snapshotId": "s_e8921b03cfe5cdb3",
+  "snapshotId": "s_f826d74739d0e050",
   "module": "Shop.Inventory",
   "matchedBy": "project",
   "summary": {
     "moduleTypes": 2,
-    "moduleMethods": 3,
-    "inboundCallEdges": 2,
+    "moduleMethods": 4,
+    "inboundCallEdges": 3,
     "outboundCallEdges": 0,
     "callsInLoops": 1,
-    "splitTransactions": 1,
+    "splitTransactions": 2,
     "sharedTables": 1,
     "contractTypes": 1
   },
   "inbound": [
+    {
+      "caller": "OrderService.CheckoutAndNotify",
+      "callee": "IInventoryService.Reserve",
+      "sites": 1,
+      "inLoop": false,
+      "inTransaction": true
+    },
     {
       "caller": "OrderService.Checkout",
       "callee": "IInventoryService.Reserve",
@@ -50,6 +57,7 @@
     {
       "table": "stock_items",
       "moduleReaders": [
+        "InventoryService.Available",
         "InventoryService.Reserve"
       ],
       "moduleWriters": [],
@@ -62,6 +70,44 @@
     "IInventoryService"
   ],
   "findings": [
+    {
+      "id": "f_91a8cb705681ba10",
+      "ruleId": "SL-EXT-002",
+      "title": "Transaction would span two services",
+      "category": "distributed",
+      "severity": "critical",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [
+          "n_0b86d9d4553c1baa",
+          "n_3608772e39a5376c"
+        ],
+        "edges": [
+          "r_4c60993da421beb3"
+        ]
+      },
+      "evidence": [
+        "e_0f04127683e32055",
+        "e_8c60730299a517d0",
+        "e_8eec26b75049c03f",
+        "e_aebe1d127d6f35fb",
+        "e_b471a8a334a1a235"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "OrderService.CheckoutAndNotify opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and nothing (stays)",
+      "explanation": "One local transaction keeps these changes atomic today. Once part of it lives in another service, a failure between the two halves leaves the data inconsistent unless the workflow is redesigned.",
+      "metrics": {
+        "insideParticipants": 1,
+        "outsideParticipants": 0
+      },
+      "limitations": [
+        "Transactions are recognised by BeginTransaction*, TransactionScope, Commit* and Complete; ambient or framework-managed transactions are not seen."
+      ],
+      "assumptions": [
+        "Shop.Inventory gets its own database or connection."
+      ],
+      "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
+    },
     {
       "id": "f_aa237f609ffc4e0e",
       "ruleId": "SL-EXT-002",
@@ -85,16 +131,16 @@
         ]
       },
       "evidence": [
-        "e_130fd7d1fd11b725",
+        "e_045d1e8931a48a52",
         "e_2c857304a4954762",
         "e_52631854fd1b52c0",
         "e_5399922a131d7cc1",
-        "e_562654a90aac2fba",
         "e_68e61fc311aa10c8",
         "e_7bb0c5b38aed468e",
         "e_86bcad4041b6c617",
+        "e_9e80e008085aefe2",
         "e_ac62a48e151d09bd",
-        "e_ae94dcaa18f85963",
+        "e_acabb4a6e07e1dea",
         "e_c5d0ea1266476e95",
         "e_e09ce88de04d7b7d",
         "e_e2c5102304cdf03a",
@@ -109,7 +155,7 @@
         "outsideParticipants": 3
       },
       "limitations": [
-        "Transactions are recognised by BeginTransaction, TransactionScope, Commit and Complete; ambient or framework-managed transactions are not seen."
+        "Transactions are recognised by BeginTransaction*, TransactionScope, Commit* and Complete; ambient or framework-managed transactions are not seen."
       ],
       "assumptions": [
         "Shop.Inventory gets its own database or connection."
@@ -133,10 +179,10 @@
         ]
       },
       "evidence": [
-        "e_62e476527ad8db42"
+        "e_784d7edf9a3a1e62"
       ],
       "evidenceMode": "disjunctive",
-      "message": "OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop (src/Shop.Orders/Application/OrderService.cs:26:13)",
+      "message": "OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop (src/Shop.Orders/Application/OrderService.cs:26:23)",
       "explanation": "IInventoryService.Reserve is on the other side of the Shop.Inventory boundary. Today the call is in-process. After extraction every iteration is a network round trip, so latency and failure probability grow with the size of the collection.",
       "metrics": {
         "loopDepth": 1,
@@ -171,9 +217,9 @@
       },
       "evidence": [
         "e_0a9c52e8b464abc1",
-        "e_569f055af5adcc2f",
-        "e_e45041a31a7c6e30",
-        "e_f4e2020640800c7e"
+        "e_60dbaf52b422d2f1",
+        "e_7f5581313ad3a05e",
+        "e_8b243ea46109cf08"
       ],
       "evidenceMode": "disjunctive",
       "message": "Shop.Inventory uses Products (writes from InventoryService.Discontinue), and so does the rest of the system (reads from OrderService.Quote)",

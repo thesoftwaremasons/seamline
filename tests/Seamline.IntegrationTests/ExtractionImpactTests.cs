@@ -20,7 +20,10 @@ public class ExtractionImpactTests
         var n1 = Assert.Single(report.Findings, f => f.RuleId == "SL-EXT-001");
         Assert.Contains("OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop", n1.Message, StringComparison.Ordinal);
 
-        var transaction = Assert.Single(report.Findings, f => f.RuleId == "SL-EXT-002");
+        var transactions = report.Findings.Where(f => f.RuleId == "SL-EXT-002").ToList();
+        Assert.Equal(2, transactions.Count);
+        var transaction = Assert.Single(transactions, f => f.Message.StartsWith("OrderService.Checkout opens", StringComparison.Ordinal));
+        Assert.DoesNotContain("PaymentLedger.Record", transactions.Single(f => f != transaction).Message, StringComparison.Ordinal);
         Assert.Contains("table Orders", transaction.Message, StringComparison.Ordinal);
         Assert.Contains("PaymentLedger.Record", transaction.Message, StringComparison.Ordinal);
 

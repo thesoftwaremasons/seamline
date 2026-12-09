@@ -110,6 +110,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `SL-COV-001` | Project failed to load | major |
 | `SL-COV-002` | More than 10% of a project's references unresolved | minor |
 | `SL-DYN-001` | Call through reflection or `dynamic` | info |
+| `SL-DATA-001` | EF Core query or write inside a loop (N+1 query) | major |
 
 ## Exit codes
 
@@ -119,6 +120,19 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | 3 | Analysis failed |
 | 4 | Usage error |
 | 130 | Cancelled |
+
+## How it is built
+
+| Project | Role |
+|---|---|
+| `Seamline.Graph` | Language-neutral graph model, stable ids, deterministic JSON, Tarjan SCC, roll-ups and coupling metrics |
+| `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
+| `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
+| `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Cli` | The `seamline` command |
+| `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
+
+Engines only see the graph, so another language adapter can feed the same rules.
 
 ## Contributing
 

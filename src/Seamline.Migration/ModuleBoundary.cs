@@ -43,7 +43,13 @@ public sealed class ModuleBoundary
     }
 
     public bool IsCode(string nodeId) =>
-        _graph.TryGetNode(nodeId, out var node) && node.Kind is NodeKind.Method or NodeKind.Class or NodeKind.Interface;
+        _graph.TryGetNode(nodeId, out var node)
+        && node.Kind is NodeKind.Method or NodeKind.Class or NodeKind.Interface
+        && !IsTest(nodeId);
+
+    public bool IsTest(string nodeId) =>
+        _graph.TryGetNode(nodeId, out var node)
+        && _graph.AncestorOrSelf(node, NodeKind.Project)?.Attributes.GetValueOrDefault("isTest") is true;
 
     private bool Contains(Node node)
     {

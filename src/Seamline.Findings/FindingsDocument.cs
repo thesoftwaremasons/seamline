@@ -9,7 +9,7 @@ public sealed record FindingsDocument(string Schema, string SchemaVersion, strin
 
     public static FindingsDocument Evaluate(ArchitectureGraph graph, Coverage coverage)
     {
-        IRule[] rules = [CycleRule.Projects, CycleRule.Namespaces, CycleRule.Types, new CoverageRules(coverage), new DynamicInvocationRule()];
+        IRule[] rules = [CycleRule.Projects, CycleRule.Namespaces, CycleRule.Types, new CoverageRules(coverage), new DynamicInvocationRule(), new QueryInLoopRule()];
         var findings = rules.SelectMany(r => r.Evaluate(graph))
             .OrderByDescending(f => f.Severity)
             .ThenBy(f => f.RuleId, StringComparer.Ordinal)

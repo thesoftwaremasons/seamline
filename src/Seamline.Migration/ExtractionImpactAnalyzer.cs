@@ -107,7 +107,7 @@ public static class ExtractionImpactAnalyzer
     {
         var tableSide = tables.ToDictionary(t => t.Table.Id, t => t.Usage.Ownership == "moves_with_module", StringComparer.Ordinal);
         var scopes = graph.Edges
-            .Where(e => e.Resolution == Resolution.Resolved)
+            .Where(e => e.Resolution == Resolution.Resolved && !module.IsTest(e.Source))
             .SelectMany(e => e.Occurrences.Where(o => o.Context?.TransactionScope is not null).Select(o => (Edge: e, Occurrence: o)))
             .GroupBy(x => x.Occurrence.Context!.TransactionScope!, StringComparer.Ordinal)
             .OrderBy(g => g.Key, StringComparer.Ordinal);
@@ -148,7 +148,7 @@ public static class ExtractionImpactAnalyzer
                     ["insideParticipants"] = inside.Count,
                     ["outsideParticipants"] = outside.Count,
                 },
-                ["Transactions are recognised by BeginTransaction, TransactionScope, Commit and Complete; ambient or framework-managed transactions are not seen."])
+                ["Transactions are recognised by BeginTransaction*, TransactionScope, Commit* and Complete; ambient or framework-managed transactions are not seen."])
             {
                 Assumptions = [$"{module.Name} gets its own database or connection."],
                 Remediation = "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service.",
@@ -167,7 +167,7 @@ public static class ExtractionImpactAnalyzer
         foreach (var (usage, table) in tables.Where(t => t.Usage.Ownership == "shared"))
         {
             var bothWrite = usage.ModuleWriters.Count > 0 && usage.OutsideWriters.Count > 0;
-            var edges = graph.Edges.Where(e => e.Target == table.Id && e.Kind is EdgeKind.Reads or EdgeKind.Writes).OrderBy(e => e.Id, StringComparer.Ordinal).ToList();
+            var edges = graph.Edges.Where(e => e.Target == table.Id && e.Kind is EdgeKind.Reads or EdgeKind.Writes && !module.IsTest(e.Source)).OrderBy(e => e.Id, StringComparer.Ordinal).ToList();
             yield return new Finding(
                 StableId.ForFinding("SL-EXT-003", [module.Name, table.Id]),
                 "SL-EXT-003",
@@ -238,7 +238,7 @@ public static class ExtractionImpactAnalyzer
 
     private static List<(TableUsage Usage, Node Table)> TableUsages(ArchitectureGraph graph, ModuleBoundary module) =>
         [.. graph.Edges
-            .Where(e => e.Kind is EdgeKind.Reads or EdgeKind.Writes)
+            .Where(e => e.Kind is EdgeKind.Reads or EdgeKind.Writes && !module.IsTest(e.Source))
             .GroupBy(e => e.Target, StringComparer.Ordinal)
             .Select(g =>
             {

@@ -147,4 +147,26 @@ public class PlantedFactsTests
         Assert.Equal(1.0, projects["Shop.Web"].Instability);
         Assert.True(projects["Shop.Shared"].AfferentCoupling >= 4);
     }
+
+    [Fact]
+    public async Task Flags_a_query_inside_a_loop()
+    {
+        var (_, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
+
+        var finding = Assert.Single(findings.Findings, f => f.RuleId == "SL-DATA-001");
+
+        Assert.Contains("InventoryService.Available reads stock_items inside a foreach loop", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Ends_a_transaction_scope_at_a_commit_helper()
+    {
+        var (result, _) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
+
+        var publish = result.Graph.Edge("OrderService.CheckoutAndNotify", EdgeKind.Calls, "PaymentLedger.Record");
+        var reserve = result.Graph.Edge("OrderService.CheckoutAndNotify", EdgeKind.Calls, "IInventoryService.Reserve");
+
+        Assert.NotNull(reserve.Occurrences.Single().Context?.TransactionScope);
+        Assert.Null(publish.Occurrences.Single().Context);
+    }
 }

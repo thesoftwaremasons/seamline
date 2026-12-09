@@ -61,6 +61,11 @@ internal sealed partial class RoslynGraphBuilder
         foreach (var project in projects)
         {
             var node = _graph.AddNode(NodeKind.Project, $"proj:{Relative(project.FilePath!)}", project.Name.Split('(')[0], container.Id, language: "csharp");
+            if (ProjectFile.Read(project.FilePath!).IsTest)
+            {
+                node.Attributes["isTest"] = true;
+            }
+
             var assembly = _graph.AddNode(NodeKind.Assembly, $"asm:{project.AssemblyName}", project.AssemblyName, node.Id);
             _assemblies[project.AssemblyName] = assembly;
             _inputFiles.Add(project.FilePath!);
@@ -551,7 +556,7 @@ internal sealed partial class RoslynGraphBuilder
 
         private void Invocation(InvocationExpressionSyntax invocation)
         {
-            if (Source(invocation) is not { } source)
+            if (Source(invocation) is not { } source || IsNameOf(invocation))
             {
                 return;
             }
@@ -559,7 +564,7 @@ internal sealed partial class RoslynGraphBuilder
             _owner._referencesTotal++;
             var info = _model.GetSymbolInfo(invocation, _cancellationToken);
             var context = _context.For(invocation);
-            var location = Location(invocation);
+            var location = CallSite(invocation);
 
             if (info.Symbol is IMethodSymbol method)
             {
@@ -749,6 +754,10 @@ internal sealed partial class RoslynGraphBuilder
                 : UnresolvedReason.CompilationError;
         }
 
+        private bool IsNameOf(InvocationExpressionSyntax invocation) =>
+            invocation.Expression is IdentifierNameSyntax { Identifier.ValueText: "nameof" }
+            && _model.GetConstantValue(invocation, _cancellationToken).HasValue;
+
         private static string InvokedText(InvocationExpressionSyntax invocation)
         {
             var text = WhitespacePattern().Replace(invocation.Expression.ToString(), string.Empty);
@@ -792,6 +801,17 @@ internal sealed partial class RoslynGraphBuilder
         }
 
         private SourceLocation Location(SyntaxNode node) => _owner.Location(node.SyntaxTree, node.Span);
+
+        private SourceLocation CallSite(InvocationExpressionSyntax invocation)
+        {
+            var start = invocation.Expression switch
+            {
+                MemberAccessExpressionSyntax access => access.Name.SpanStart,
+                MemberBindingExpressionSyntax binding => binding.Name.SpanStart,
+                _ => invocation.SpanStart,
+            };
+            return _owner.Location(invocation.SyntaxTree, Microsoft.CodeAnalysis.Text.TextSpan.FromBounds(start, invocation.Span.End));
+        }
 
         [GeneratedRegex(@"\s+")]
         private static partial Regex WhitespacePattern();
