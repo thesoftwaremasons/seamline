@@ -1,9 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Seamline.Analysis.DotNet/Seamline.Analysis.DotNet.csproj" />
+    <Project Path="src/Seamline.Cli/Seamline.Cli.csproj" />
     <Project Path="src/Seamline.Findings/Seamline.Findings.csproj" />
     <Project Path="src/Seamline.Graph/Seamline.Graph.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Seamline.IntegrationTests/Seamline.IntegrationTests.csproj" />
     <Project Path="tests/Seamline.UnitTests/Seamline.UnitTests.csproj" />
   </Folder>
 </Solution>

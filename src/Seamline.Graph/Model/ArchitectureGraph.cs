@@ -48,7 +48,8 @@ public sealed class ArchitectureGraph
         string target,
         Evidence evidence,
         CallContext? context = null,
-        IReadOnlyDictionary<string, object>? attributes = null)
+        IReadOnlyDictionary<string, object>? attributes = null,
+        Confidence cap = Confidence.Certain)
     {
         var id = StableId.ForEdge(source, kind, target);
         if (!_edges.TryGetValue(id, out var edge))
@@ -71,7 +72,7 @@ public sealed class ArchitectureGraph
             edge.Occurrences.Add(new Occurrence(evidence.Location, evidence.Id, context is { IsEmpty: false } ? context : null));
         }
 
-        var confidence = Model.Evidence.DefaultConfidence(evidence.Category);
+        var confidence = Min(Model.Evidence.DefaultConfidence(evidence.Category), cap);
         if (confidence > edge.Confidence)
         {
             edge.Confidence = confidence;
@@ -94,6 +95,8 @@ public sealed class ArchitectureGraph
 
     public Node? AncestorOrSelf(Node node, NodeKind kind) =>
         node.Kind == kind ? node : Ancestors(node).FirstOrDefault(a => a.Kind == kind);
+
+    private static Confidence Min(Confidence a, Confidence b) => a < b ? a : b;
 
     private static string CompositeKey(NodeKind kind, string key) => $"{(int)kind}\n{key}";
 }

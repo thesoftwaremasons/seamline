@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Shop.Shared\Shop.Shared.csproj" />
+    <ProjectReference Include="..\Shop.Inventory\Shop.Inventory.csproj" />
+    <ProjectReference Include="..\Shop.Payments\Shop.Payments.csproj" />
+  </ItemGroup>
+</Project>

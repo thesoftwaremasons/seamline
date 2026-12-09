@@ -1,9 +1,12 @@
+using System.Text.Json.Serialization;
+
 namespace Seamline.Graph.Model;
 
 public sealed record CallContext(int LoopDepth, IReadOnlyList<string> LoopKinds, string? TransactionScope)
 {
     public static readonly CallContext None = new(0, [], null);
 
+    [JsonIgnore]
     public bool IsEmpty => LoopDepth == 0 && TransactionScope is null;
 }
 
