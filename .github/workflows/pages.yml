@@ -1,0 +1,66 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  ESHOP_COMMIT: 311cb04a86d5c95f2fd0c48e285d5da8b518774f
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Fetch eShop
+        run: |
+          git init -q eshop
+          git -C eshop fetch -q --depth 1 https://github.com/dotnet/eShop.git "$ESHOP_COMMIT"
+          git -C eshop checkout -q FETCH_HEAD
+      - name: Build dashboard
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm run build
+      - run: dotnet build src/Seamline.Cli --configuration Release
+      - name: Analyze eShop in safe mode
+        run: >
+          dotnet run --project src/Seamline.Cli --configuration Release --no-build --
+          analyze eshop/eShop.slnx --fetch-packages --out demo
+          --extract Ordering.Infrastructure --extract IntegrationEventLogEF
+          --extract Basket.API --extract Catalog.API
+          --format json > /dev/null
+      - name: Export static dashboard
+        run: dotnet run --project src/Seamline.Cli --configuration Release --no-build -- dashboard demo --export site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

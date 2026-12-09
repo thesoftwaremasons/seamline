@@ -73,18 +73,21 @@ var dashboardPath = new Argument<string>("path")
 var snapshotId = new Option<string?>("--snapshot") { Description = "The snapshot id to show. Defaults to the latest." };
 var port = new Option<int>("--port") { Description = "Local port for the dashboard. The next free port is used if it is taken.", DefaultValueFactory = _ => 5178 };
 var noOpen = new Option<bool>("--no-open") { Description = "Do not open a browser." };
+var export = new Option<string?>("--export") { Description = "Write a static copy of the dashboard with the snapshot to this folder instead of serving it, for hosting or sharing." };
 var dashboard = new Command("dashboard", "Open a snapshot in the dashboard, served on localhost. Read-only.")
 {
     dashboardPath,
     snapshotId,
     port,
     noOpen,
+    export,
 };
 dashboard.SetAction((result, cancellationToken) => DashboardCommand.RunAsync(
     result.GetValue(dashboardPath)!,
     result.GetValue(snapshotId),
     result.GetValue(port),
     !result.GetValue(noOpen),
+    result.GetValue(export),
     cancellationToken));
 
 var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, mcp, dashboard };

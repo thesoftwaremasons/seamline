@@ -161,9 +161,29 @@ internal sealed class DashboardServer : IDisposable
         return Read(_assetsDirectory, path is "/" or "" ? "index.html" : path.TrimStart('/'));
     }
 
-    private byte[] SnapshotIndex()
+    private byte[] SnapshotIndex() => SnapshotIndex(_snapshotDirectory);
+
+    public static void Export(string snapshotDirectory, string assetsDirectory, string destination)
     {
-        var extractions = Directory.EnumerateFiles(_snapshotDirectory, "extraction-*.json")
+        foreach (var file in Directory.EnumerateFiles(assetsDirectory, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(destination, Path.GetRelativePath(assetsDirectory, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
+        }
+
+        var snapshot = Directory.CreateDirectory(Path.Combine(destination, "snapshot")).FullName;
+        foreach (var file in Directory.EnumerateFiles(snapshotDirectory, "*.json"))
+        {
+            File.Copy(file, Path.Combine(snapshot, Path.GetFileName(file)), overwrite: true);
+        }
+
+        File.WriteAllBytes(Path.Combine(snapshot, "index.json"), SnapshotIndex(snapshotDirectory));
+    }
+
+    private static byte[] SnapshotIndex(string snapshotDirectory)
+    {
+        var extractions = Directory.EnumerateFiles(snapshotDirectory, "extraction-*.json")
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal)
             .ToArray();

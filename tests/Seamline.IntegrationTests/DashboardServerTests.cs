@@ -65,6 +65,17 @@ public sealed class DashboardServerTests : IDisposable
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
 
+    [Fact]
+    public void ExportsAStaticSiteWithTheSnapshot()
+    {
+        var site = Path.Combine(_root, "site");
+        DashboardServer.Export(Path.Combine(_root, ".seamline", "snapshots", "s_1"), Path.Combine(_root, "assets"), site);
+        Assert.True(File.Exists(Path.Combine(site, "index.html")));
+        Assert.True(File.Exists(Path.Combine(site, "snapshot", "graph.json")));
+        Assert.Contains("extraction-shop.inventory.json", File.ReadAllText(Path.Combine(site, "snapshot", "index.json")), StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(site, "snapshot", "secret.json")));
+    }
+
     public void Dispose()
     {
         _client.Dispose();

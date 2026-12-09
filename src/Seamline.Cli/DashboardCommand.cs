@@ -5,7 +5,7 @@ namespace Seamline.Cli;
 
 internal static class DashboardCommand
 {
-    public static async Task<int> RunAsync(string path, string? snapshotId, int port, bool open, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, string? snapshotId, int port, bool open, string? export, CancellationToken cancellationToken)
     {
         string directory;
         string id;
@@ -26,6 +26,13 @@ internal static class DashboardCommand
         {
             await Console.Error.WriteLineAsync("The dashboard has not been built. Run 'npm ci' and 'npm run build' in the dashboard folder, then try again.").ConfigureAwait(false);
             return ExitCodes.UsageError;
+        }
+
+        if (export is not null)
+        {
+            DashboardServer.Export(directory, assets, export);
+            Console.WriteLine($"Wrote a static dashboard for snapshot {id} to {Path.GetFullPath(export)}");
+            return ExitCodes.Success;
         }
 
         using var server = new DashboardServer(directory, assets);
