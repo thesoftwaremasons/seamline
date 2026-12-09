@@ -8,7 +8,7 @@ public static class ExtractionImpactAnalyzer
 {
     private static readonly HashSet<EdgeKind> StructuralKinds = [EdgeKind.Calls, EdgeKind.References, EdgeKind.Inherits, EdgeKind.Implements];
 
-    public const string Remainder = "monolith";
+    public const string Remainder = "the rest of the system";
 
     public static ExtractionReport Analyze(ArchitectureGraph graph, ModuleBoundary module, string snapshotId, NetworkAssumptions? assumptions = null)
     {
@@ -29,6 +29,11 @@ public static class ExtractionImpactAnalyzer
         if (CircularDependency(graph, module, codeEdges) is { } circular)
         {
             findings.Add(circular);
+        }
+
+        if (inbound.Count == 0 && HostOf(graph, module) is { } host)
+        {
+            findings.Add(HostTarget(graph, module, host));
         }
 
         var distributed = DistributedImpactAnalyzer.Analyze(
@@ -244,6 +249,56 @@ public static class ExtractionImpactAnalyzer
             Remediation = "Invert one direction with an interface owned by the caller, or replace it with events.",
         };
     }
+
+    private static Node? HostOf(ArchitectureGraph graph, ModuleBoundary module) =>
+        graph.Nodes
+            .Where(n => n.Attributes.GetValueOrDefault("isCompositionRoot") is true && module.Contains(n.Id) && !module.IsTest(n.Id))
+            .OrderBy(n => n.Id, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    private static Finding HostTarget(ArchitectureGraph graph, ModuleBoundary module, Node host)
+    {
+        var hosts = graph.Nodes
+            .Where(n => n.Attributes.GetValueOrDefault("isCompositionRoot") is true)
+            .Select(n => graph.AncestorOrSelf(n, NodeKind.Project)?.Id)
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+        var candidates = graph.Edges
+            .Where(e => e.Kind == EdgeKind.Calls && e.Resolution == Resolution.Resolved && module.IsCode(e.Source) && module.IsCode(e.Target))
+            .Select(e => (Source: ProjectOf(graph, e.Source), Target: ProjectOf(graph, e.Target)))
+            .Where(p => p.Source is not null && p.Target is not null && p.Source != p.Target && !hosts.Contains(p.Target.Id))
+            .GroupBy(p => p.Target!.Name, StringComparer.Ordinal)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Take(3)
+            .Select(g => g.Key)
+            .ToList();
+        var entry = host.Name.EndsWith(".<Main>$", StringComparison.Ordinal) ? "its top-level statements" : host.Name;
+        return new Finding(
+            StableId.ForFinding("SL-EXT-005", [module.Name]),
+            "SL-EXT-005",
+            $"{module.Name} is a host, not a module",
+            "migration",
+            Severity.Minor,
+            Confidence.High,
+            new FindingSubjects([host.Id], []),
+            [.. host.Evidence],
+            EvidenceMode.Disjunctive,
+            candidates.Count > 0
+                ? $"{module.Name} contains the application's entry point ({entry}) and nothing calls into it, so extracting it moves the composition root rather than a module. Modules that other projects call: {string.Join(", ", candidates)}"
+                : $"{module.Name} contains the application's entry point ({entry}) and nothing calls into it, so extracting it moves the composition root rather than a module.",
+            "A host wires up and starts the application. It is already the outermost layer, so the results for this cut describe how the host calls everything else, not what a new service boundary would cost.",
+            new SortedDictionary<string, object>(StringComparer.Ordinal) { ["inbound"] = 0 },
+            [])
+        {
+            Remediation = candidates.Count > 0
+                ? $"Run --extract on an application or domain module instead, such as {candidates[0]}."
+                : "Run --extract on an application or domain module instead.",
+        };
+    }
+
+    private static Node? ProjectOf(ArchitectureGraph graph, string id) =>
+        graph.TryGetNode(id, out var node) ? graph.AncestorOrSelf(node, NodeKind.Project) : null;
 
     private static bool SameComponent(ArchitectureGraph graph, string a, string b)
     {

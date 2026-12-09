@@ -1,20 +1,20 @@
 {
   "schema": "urn:seamline:schema:extraction:0.2.0",
   "schemaVersion": "0.2.0",
-  "snapshotId": "s_f826d74739d0e050",
+  "snapshotId": "s_7c2116161417deea",
   "module": "Shop.Inventory",
   "matchedBy": "project",
   "summary": {
     "moduleTypes": 2,
     "moduleMethods": 4,
-    "inboundCallEdges": 3,
+    "inboundCallEdges": 4,
     "outboundCallEdges": 0,
     "callsInLoops": 1,
     "splitTransactions": 2,
     "sharedTables": 1,
     "contractTypes": 1,
-    "affectedEntryPoints": 3,
-    "blastRadius": 0.3,
+    "affectedEntryPoints": 4,
+    "blastRadius": 0.333,
     "worstAddedLatencyMs": 20,
     "worstAvailability": 0.998501
   },
@@ -38,6 +38,13 @@
       "callee": "IInventoryService.Reserve",
       "sites": 1,
       "inLoop": true,
+      "inTransaction": false
+    },
+    {
+      "caller": "StockSyncWorker.ExecuteAsync",
+      "callee": "IInventoryService.Reserve",
+      "sites": 1,
+      "inLoop": false,
       "inTransaction": false
     }
   ],
@@ -167,7 +174,7 @@
       "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
     },
     {
-      "id": "f_1da47d3962e9eac4",
+      "id": "f_ec57c3dccf5cc817",
       "ruleId": "SL-DIST-002",
       "title": "Request path would fall below the availability target",
       "category": "distributed",
@@ -175,7 +182,7 @@
       "confidence": "medium",
       "subjects": {
         "nodes": [
-          "n_7513f97ca1df9e53"
+          "n_ff9981b8eda4e08a"
         ],
         "edges": [
           "r_b9ee04031c20abca"
@@ -185,7 +192,7 @@
         "e_784d7edf9a3a1e62"
       ],
       "evidenceMode": "conjunctive",
-      "message": "Program.<Main>$ would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
+      "message": "POST /orders/{id:guid}/place would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
       "explanation": "A synchronous request path is only as available as the product of everything it calls. That is 99.95% for each service, and 99.99% for each call. That is about 65 minutes of failed requests a month that the in-process version does not have.",
       "metrics": {
         "availability": 0.998501,
@@ -198,6 +205,8 @@
         "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
         "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
         "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+        "Startup code in Main is not a request. Minimal API handlers are entry points of their own, and route group prefixes are not added to their routes.",
+        "Loops that poll until cancellation or a timer tick, as in hosted services, are treated as schedules, not as loops.",
         "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
       ],
       "assumptions": [
@@ -218,21 +227,23 @@
         "edges": [
           "r_4c60993da421beb3",
           "r_9af7d21b9d75afae",
-          "r_b9ee04031c20abca"
+          "r_b9ee04031c20abca",
+          "r_e93d2671a4475384"
         ]
       },
       "evidence": [
         "e_784d7edf9a3a1e62",
         "e_9e80e008085aefe2",
-        "e_b471a8a334a1a235"
+        "e_b471a8a334a1a235",
+        "e_fe7b67895fef2bb2"
       ],
       "evidenceMode": "disjunctive",
-      "message": "If Shop.Inventory is down, 3 of 10 entry points outside it (30%) fail, because they call it synchronously: Program.<Main>$, OrderService.Checkout, OrderService.CheckoutAndNotify",
+      "message": "If Shop.Inventory is down, 4 of 12 entry points outside it (33.3%) fail, because they call it synchronously: POST /orders/{id:guid}/place, OrderService.Checkout, OrderService.CheckoutAndNotify, StockSyncWorker.ExecuteAsync",
       "explanation": "Today these operations share one process, so they fail together or not at all. After extraction, an outage, deployment or slowdown in the new service spreads to every caller that waits on it.",
       "metrics": {
-        "entryPoints": 10,
-        "failingEntryPoints": 3,
-        "share": 0.3
+        "entryPoints": 12,
+        "failingEntryPoints": 4,
+        "share": 0.333
       },
       "limitations": [
         "Entry points are operations with no in-process callers, such as controller actions, handlers and jobs. Callers wired up only through reflection or DI conventions are not seen."
@@ -325,28 +336,29 @@
       "latencyBudgetMs": 100,
       "availabilityTarget": 0.999
     },
-    "entryPoints": 13,
-    "affectedEntryPoints": 3,
+    "entryPoints": 15,
+    "affectedEntryPoints": 4,
     "blastRadius": {
       "service": "Shop.Inventory",
-      "failingEntryPoints": 3,
-      "entryPoints": 10,
-      "share": 0.3,
+      "failingEntryPoints": 4,
+      "entryPoints": 12,
+      "share": 0.333,
       "byComponent": {
         "Shop.Orders": 2,
-        "Shop.Web": 1
+        "Shop.Web": 2
       },
       "examples": [
-        "Program.<Main>$",
+        "POST /orders/{id:guid}/place",
         "OrderService.Checkout",
-        "OrderService.CheckoutAndNotify"
+        "OrderService.CheckoutAndNotify",
+        "StockSyncWorker.ExecuteAsync"
       ]
     },
     "entries": [
       {
-        "id": "n_7513f97ca1df9e53",
-        "entry": "Program.<Main>$",
-        "component": "monolith",
+        "id": "n_ff9981b8eda4e08a",
+        "entry": "POST /orders/{id:guid}/place",
+        "component": "the rest of the system",
         "remoteCalls": 10,
         "sequentialRoundTrips": 10,
         "addedLatencyP50Ms": 20,
@@ -368,7 +380,7 @@
       {
         "id": "n_ee9d43450bd12700",
         "entry": "OrderService.Checkout",
-        "component": "monolith",
+        "component": "the rest of the system",
         "remoteCalls": 1,
         "sequentialRoundTrips": 1,
         "addedLatencyP50Ms": 2,
@@ -390,7 +402,7 @@
       {
         "id": "n_0b86d9d4553c1baa",
         "entry": "OrderService.CheckoutAndNotify",
-        "component": "monolith",
+        "component": "the rest of the system",
         "remoteCalls": 1,
         "sequentialRoundTrips": 1,
         "addedLatencyP50Ms": 2,
@@ -408,11 +420,33 @@
             "loopDepth": 0
           }
         ]
+      },
+      {
+        "id": "n_a7cfaea21f737988",
+        "entry": "StockSyncWorker.ExecuteAsync",
+        "component": "the rest of the system",
+        "remoteCalls": 1,
+        "sequentialRoundTrips": 1,
+        "addedLatencyP50Ms": 2,
+        "addedLatencyP99Ms": 25,
+        "availability": 0.9994,
+        "dependsOn": [
+          "Shop.Inventory"
+        ],
+        "topCalls": [
+          {
+            "caller": "StockSyncWorker.ExecuteAsync",
+            "callee": "IInventoryService.Reserve",
+            "location": "src/Shop.Web/StockSyncWorker.cs:11:23",
+            "callsPerRequest": 1,
+            "loopDepth": 0
+          }
+        ]
       }
     ],
     "findings": [
       {
-        "id": "f_1da47d3962e9eac4",
+        "id": "f_ec57c3dccf5cc817",
         "ruleId": "SL-DIST-002",
         "title": "Request path would fall below the availability target",
         "category": "distributed",
@@ -420,7 +454,7 @@
         "confidence": "medium",
         "subjects": {
           "nodes": [
-            "n_7513f97ca1df9e53"
+            "n_ff9981b8eda4e08a"
           ],
           "edges": [
             "r_b9ee04031c20abca"
@@ -430,7 +464,7 @@
           "e_784d7edf9a3a1e62"
         ],
         "evidenceMode": "conjunctive",
-        "message": "Program.<Main>$ would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
+        "message": "POST /orders/{id:guid}/place would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
         "explanation": "A synchronous request path is only as available as the product of everything it calls. That is 99.95% for each service, and 99.99% for each call. That is about 65 minutes of failed requests a month that the in-process version does not have.",
         "metrics": {
           "availability": 0.998501,
@@ -443,6 +477,8 @@
           "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
           "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
           "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+          "Startup code in Main is not a request. Minimal API handlers are entry points of their own, and route group prefixes are not added to their routes.",
+          "Loops that poll until cancellation or a timer tick, as in hosted services, are treated as schedules, not as loops.",
           "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
         ],
         "assumptions": [
@@ -463,21 +499,23 @@
           "edges": [
             "r_4c60993da421beb3",
             "r_9af7d21b9d75afae",
-            "r_b9ee04031c20abca"
+            "r_b9ee04031c20abca",
+            "r_e93d2671a4475384"
           ]
         },
         "evidence": [
           "e_784d7edf9a3a1e62",
           "e_9e80e008085aefe2",
-          "e_b471a8a334a1a235"
+          "e_b471a8a334a1a235",
+          "e_fe7b67895fef2bb2"
         ],
         "evidenceMode": "disjunctive",
-        "message": "If Shop.Inventory is down, 3 of 10 entry points outside it (30%) fail, because they call it synchronously: Program.<Main>$, OrderService.Checkout, OrderService.CheckoutAndNotify",
+        "message": "If Shop.Inventory is down, 4 of 12 entry points outside it (33.3%) fail, because they call it synchronously: POST /orders/{id:guid}/place, OrderService.Checkout, OrderService.CheckoutAndNotify, StockSyncWorker.ExecuteAsync",
         "explanation": "Today these operations share one process, so they fail together or not at all. After extraction, an outage, deployment or slowdown in the new service spreads to every caller that waits on it.",
         "metrics": {
-          "entryPoints": 10,
-          "failingEntryPoints": 3,
-          "share": 0.3
+          "entryPoints": 12,
+          "failingEntryPoints": 4,
+          "share": 0.333
         },
         "limitations": [
           "Entry points are operations with no in-process callers, such as controller actions, handlers and jobs. Callers wired up only through reflection or DI conventions are not seen."
@@ -494,6 +532,8 @@
       "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
       "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
       "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+      "Startup code in Main is not a request. Minimal API handlers are entry points of their own, and route group prefixes are not added to their routes.",
+      "Loops that poll until cancellation or a timer tick, as in hosted services, are treated as schedules, not as loops.",
       "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
     ]
   }

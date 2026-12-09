@@ -46,18 +46,66 @@ public class ExtractionImpactTests
         var report = ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, NetworkAssumptions.Default with { LoopIterations = 100 });
 
         var distributed = report.Distributed;
-        Assert.Equal(["OrderService.Checkout", "OrderService.CheckoutAndNotify", "Program.<Main>$"], distributed.BlastRadius.Examples.Order(StringComparer.Ordinal));
-        var program = distributed.Entries[0];
-        Assert.Equal("Program.<Main>$", program.Entry);
-        Assert.Equal(100, program.SequentialRoundTrips);
-        Assert.Equal(200, program.AddedLatencyP50Ms);
-        Assert.Equal(("OrderService.PlaceAsync", "IInventoryService.Reserve"), (program.TopCalls[0].Caller, program.TopCalls[0].Callee));
-        Assert.StartsWith("src/Shop.Orders/Application/OrderService.cs:", program.TopCalls[0].Location, StringComparison.Ordinal);
+        Assert.Equal(
+            ["OrderService.Checkout", "OrderService.CheckoutAndNotify", "POST /orders/{id:guid}/place", "StockSyncWorker.ExecuteAsync"],
+            distributed.BlastRadius.Examples.Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(distributed.Entries, e => e.Entry.Contains("<Main>", StringComparison.Ordinal));
+        var endpoint = distributed.Entries[0];
+        Assert.Equal("POST /orders/{id:guid}/place", endpoint.Entry);
+        Assert.Equal(100, endpoint.SequentialRoundTrips);
+        Assert.Equal(200, endpoint.AddedLatencyP50Ms);
+        Assert.Equal(("OrderService.PlaceAsync", "IInventoryService.Reserve"), (endpoint.TopCalls[0].Caller, endpoint.TopCalls[0].Callee));
+        Assert.StartsWith("src/Shop.Orders/Application/OrderService.cs:", endpoint.TopCalls[0].Location, StringComparison.Ordinal);
+        Assert.Equal(1, distributed.Entries.Single(e => e.Entry == "StockSyncWorker.ExecuteAsync").RemoteCalls);
 
         var latency = Assert.Single(report.Findings, f => f.RuleId == "SL-DIST-001");
-        Assert.Contains("Program.<Main>$ would make 100 sequential network round trips", latency.Message, StringComparison.Ordinal);
+        Assert.Contains("POST /orders/{id:guid}/place would make 100 sequential network round trips", latency.Message, StringComparison.Ordinal);
         Assert.Contains(report.Findings, f => f.RuleId == "SL-DIST-002");
         Assert.Equal(Severity.Major, Assert.Single(report.Findings, f => f.RuleId == "SL-DIST-003").Severity);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Polling_loops_in_hosted_services_are_not_n_plus_one(AnalysisMode mode)
+    {
+        var (result, _) = await Fixture.AnalyzeAsync(mode);
+
+        var poll = result.Graph.Edge("StockSyncWorker.ExecuteAsync", EdgeKind.Calls, "IInventoryService.Reserve");
+        var report = ExtractionImpactAnalyzer.Analyze(result.Graph, ModuleBoundary.Resolve(result.Graph, "Shop.Inventory")!, result.Snapshot.Id);
+
+        Assert.All(poll.Occurrences, o => Assert.Equal(0, o.Context?.LoopDepth ?? 0));
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "SL-EXT-001" && f.Message.Contains("StockSyncWorker", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Minimal_api_handlers_are_entry_points_and_main_is_not(AnalysisMode mode)
+    {
+        var (result, _) = await Fixture.AnalyzeAsync(mode);
+        var graph = result.Graph;
+
+        var place = graph.Node("POST /orders/{id:guid}/place");
+        Assert.Equal(true, place.Attributes["endpoint"]);
+        Assert.Equal("/orders/{id:guid}/place", place.Attributes["route"]);
+        Assert.Contains(graph.Edges, e => e.Source == place.Id && e.Kind == EdgeKind.Calls && graph.GetNode(e.Target).Name == "OrderService.PlaceAsync");
+        Assert.Contains(graph.Edges, e => e.Source == graph.Node("GET /customers").Id && graph.GetNode(e.Target).Name == "Repository.Get");
+        Assert.Equal(true, graph.Nodes.Single(n => n.Name == "Program.<Main>$").Attributes["isCompositionRoot"]);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public async Task Extracting_the_host_suggests_a_real_module(AnalysisMode mode)
+    {
+        var (result, _) = await Fixture.AnalyzeAsync(mode);
+
+        var report = ExtractionImpactAnalyzer.Analyze(result.Graph, ModuleBoundary.Resolve(result.Graph, "Shop.Web")!, result.Snapshot.Id);
+
+        var host = Assert.Single(report.Findings, f => f.RuleId == "SL-EXT-005");
+        Assert.Contains("Shop.Web contains the application's entry point (its top-level statements)", host.Message, StringComparison.Ordinal);
+        Assert.Contains("Shop.Inventory", host.Message, StringComparison.Ordinal);
+
+        var orders = ExtractionImpactAnalyzer.Analyze(result.Graph, ModuleBoundary.Resolve(result.Graph, "Shop.Orders")!, result.Snapshot.Id);
+        Assert.DoesNotContain(orders.Findings, f => f.RuleId == "SL-EXT-005");
     }
 
     [Fact]

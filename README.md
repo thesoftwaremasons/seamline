@@ -19,8 +19,8 @@ dotnet run --project src/Seamline.Cli -- analyze fixtures/SampleApplication
 ```text
 Safe mode: MSBuild was not evaluated and no repository code ran. Re-run with --trust for full analysis.
 Projects: 8 loaded, 0 failed
-References resolved: 91.5% (54 of 59)
-Graph: 129 nodes, 116 edges
+References resolved: 92.1% (58 of 63)
+Graph: 134 nodes, 118 edges
 
 │ major │ SL-CYCLE-001 │ Namespace dependency cycle (2 members): Shop.Orders.Application → Shop.Orders.Domain → Shop.Orders.Application │
 │ major │ SL-DATA-001  │ Database query inside a loop: InventoryService.Available reads stock_items inside a foreach loop               │
@@ -44,18 +44,19 @@ seamline analyze MySolution.sln --trust --extract Shop.Inventory
 | `SL-EXT-002` | A transaction whose calls and table writes would end up in two services. |
 | `SL-EXT-003` | A table the module and the rest of the system both use. Critical when both sides write it. |
 | `SL-EXT-004` | A two-way dependency, so the new service and the monolith would call each other. |
+| `SL-EXT-005` | The target is a host (it holds `Main` or top-level statements) that nothing calls. Suggests modules that would make a real cut. |
 
 The report also lists the inbound and outbound calls, the tables that move with the module, and the types that become API contracts. On the sample application:
 
 ```text
 ── Extraction impact: Shop.Inventory ──────────────────────────────────
-2 types, 4 methods. Calls in: 3, calls out: 0, contract types: 1
+2 types, 4 methods. Calls in: 4, calls out: 0, contract types: 1
 Network N+1 risks: 1, split transactions: 2, shared tables: 1
-If it is down: 3 of 10 entry points fail (30%). Worst added latency: 20 ms. Worst path availability: 99.85%
+If it is down: 4 of 12 entry points fail (33%). Worst added latency: 20 ms. Worst path availability: 99.85%
   critical SL-EXT-002 OrderService.Checkout opens a transaction covering IInventoryService.Reserve
            (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)
-  major    SL-DIST-002 Program.<Main>$ would succeed 99.85% of the time, below the 99.9% target
-  major    SL-DIST-003 If Shop.Inventory is down, 3 of 10 entry points outside it (30%) fail
+  major    SL-DIST-002 POST /orders/{id:guid}/place would succeed 99.85% of the time, below the 99.9% target
+  major    SL-DIST-003 If Shop.Inventory is down, 4 of 12 entry points outside it (33.3%) fail
   major    SL-EXT-001 OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop
   major    SL-EXT-003 Shop.Inventory uses Products (writes from InventoryService.Discontinue),
            and so does the rest of the system (reads from OrderService.Quote)
@@ -65,9 +66,9 @@ Loops include `foreach`, `for`, `while`, `do`, LINQ-to-objects lambdas and `Para
 
 ### Distributed impact
 
-An in-process call costs nanoseconds and never fails on its own. Across a network, each call costs a round trip and can fail. For every entry point (an operation with no in-process callers, such as a controller action, handler or job), Seamline walks the call graph through the proposed cut and estimates:
+An in-process call costs nanoseconds and never fails on its own. Across a network, each call costs a round trip and can fail. For every entry point (an operation with no in-process callers, such as a controller action, a minimal API handler, a message handler or a hosted service), Seamline walks the call graph through the proposed cut and estimates:
 
-- **Remote calls and sequential round trips per request.** Loops multiply them, including loops in callers further up the chain. A `Parallel` loop makes the calls but only waits once.
+- **Remote calls and sequential round trips per request.** Loops multiply them, including loops in callers further up the chain. A `Parallel` loop makes the calls but only waits once. A loop that polls until cancellation or a timer tick, as in a hosted service, is a schedule rather than a loop. Startup code in `Main` is not a request.
 - **Added latency**, at p50 and as a p99 upper bound.
 - **Availability of the request path**: the product of each service it depends on and each call it makes.
 - **Blast radius**: how many entry points outside the new service fail when it is down.
@@ -176,7 +177,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `SL-CYCLE-002` | Type dependency cycle (nested types excluded) | minor |
 | `SL-CYCLE-003` | Project dependency cycle | critical |
 | `SL-COV-001` | Project failed to load | major |
-| `SL-COV-002` | More than 10% of a project's references unresolved | minor |
+| `SL-COV-002` | More than 10% of a project's references unresolved (test projects are skipped) | minor |
 | `SL-DYN-001` | Call through reflection or `dynamic` | info |
 | `SL-DATA-001` | EF Core query or write inside a loop (N+1 query) | major |
 

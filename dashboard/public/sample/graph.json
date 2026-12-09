@@ -2,8 +2,8 @@
   "schema": "urn:seamline:schema:graph:0.1.0",
   "schemaVersion": "0.1.0",
   "snapshot": {
-    "id": "s_f826d74739d0e050",
-    "inputHash": "sha256:d5635b9a4a8e417fc6f2d6cf8848b4dc2068ef7cc091497b020a0381c787445f",
+    "id": "s_7c2116161417deea",
+    "inputHash": "sha256:e978ca9833040578eaa2ff26fb273338d60d1faa0a9b2e4b989d5f8859182014",
     "analyzer": {
       "name": "seamline",
       "version": "0.1.0"
@@ -74,6 +74,30 @@
       "locations": [],
       "attributes": {
         "namespaceGroup": "Shop.Orders.Infrastructure"
+      },
+      "evidence": []
+    },
+    {
+      "id": "n_06d1e844ed8b39e3",
+      "kind": "method",
+      "subkind": "method",
+      "key": "Shop.Web|M:Program.{Main}$(System.String[])|endpoint:GET /customers",
+      "name": "GET /customers",
+      "parentId": "n_d1a47a6acbedb2e0",
+      "language": "csharp",
+      "locations": [
+        {
+          "file": "src/Shop.Web/Program.cs",
+          "startLine": 16,
+          "startColumn": 1,
+          "endLine": 16,
+          "endColumn": 82
+        }
+      ],
+      "attributes": {
+        "endpoint": true,
+        "httpMethod": "GET",
+        "route": "/customers"
       },
       "evidence": []
     },
@@ -472,6 +496,18 @@
       "evidence": [
         "e_280197d79f7972ce"
       ]
+    },
+    {
+      "id": "n_2ab5dceb0ceed8d5",
+      "kind": "namespace",
+      "key": "ns:Shop.Web:Shop.Web",
+      "name": "Shop.Web",
+      "parentId": "n_772d6e471f4e4762",
+      "locations": [],
+      "attributes": {
+        "namespaceGroup": "Shop.Web"
+      },
+      "evidence": []
     },
     {
       "id": "n_2b19e775f90edb2c",
@@ -1179,16 +1215,17 @@
           "file": "src/Shop.Web/Program.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 18,
+          "endLine": 19,
           "endColumn": 1
         }
       ],
       "attributes": {
         "accessibility": "private",
+        "isCompositionRoot": true,
         "isStatic": true
       },
       "evidence": [
-        "e_ca7d3e8626bd716e"
+        "e_df4d2de3f3ee36d4"
       ]
     },
     {
@@ -1631,6 +1668,31 @@
       ]
     },
     {
+      "id": "n_a7cfaea21f737988",
+      "kind": "method",
+      "subkind": "method",
+      "key": "Shop.Web|M:Shop.Web.StockSyncWorker.ExecuteAsync(System.Threading.CancellationToken)",
+      "name": "StockSyncWorker.ExecuteAsync",
+      "parentId": "n_abc3a73a0d02ca00",
+      "language": "csharp",
+      "locations": [
+        {
+          "file": "src/Shop.Web/StockSyncWorker.cs",
+          "startLine": 7,
+          "startColumn": 5,
+          "endLine": 14,
+          "endColumn": 6
+        }
+      ],
+      "attributes": {
+        "accessibility": "protected",
+        "isAsync": true
+      },
+      "evidence": [
+        "e_f3a8b61ad8767414"
+      ]
+    },
+    {
       "id": "n_a7ebb694ee981b08",
       "kind": "method",
       "subkind": "method",
@@ -1676,6 +1738,30 @@
       },
       "evidence": [
         "e_c719d02236c756bf"
+      ]
+    },
+    {
+      "id": "n_abc3a73a0d02ca00",
+      "kind": "class",
+      "subkind": "class",
+      "key": "Shop.Web|T:Shop.Web.StockSyncWorker",
+      "name": "StockSyncWorker",
+      "parentId": "n_2ab5dceb0ceed8d5",
+      "language": "csharp",
+      "locations": [
+        {
+          "file": "src/Shop.Web/StockSyncWorker.cs",
+          "startLine": 5,
+          "startColumn": 1,
+          "endLine": 15,
+          "endColumn": 2
+        }
+      ],
+      "attributes": {
+        "accessibility": "public"
+      },
+      "evidence": [
+        "e_1d318c3cb7fb21ad"
       ]
     },
     {
@@ -2108,7 +2194,7 @@
           "file": "src/Shop.Web/Program.cs",
           "startLine": 1,
           "startColumn": 1,
-          "endLine": 18,
+          "endLine": 19,
           "endColumn": 1
         },
         {
@@ -2124,7 +2210,7 @@
       },
       "evidence": [
         "e_06be4b53400f6b70",
-        "e_1650891aea797937"
+        "e_9bfdb10f5adba1dd"
       ]
     },
     {
@@ -2655,58 +2741,33 @@
       "evidence": [
         "e_2f44190512c17150"
       ]
+    },
+    {
+      "id": "n_ff9981b8eda4e08a",
+      "kind": "method",
+      "subkind": "method",
+      "key": "Shop.Web|M:Program.{Main}$(System.String[])|endpoint:POST /orders/{id:guid}/place",
+      "name": "POST /orders/{id:guid}/place",
+      "parentId": "n_d1a47a6acbedb2e0",
+      "language": "csharp",
+      "locations": [
+        {
+          "file": "src/Shop.Web/Program.cs",
+          "startLine": 10,
+          "startColumn": 1,
+          "endLine": 14,
+          "endColumn": 3
+        }
+      ],
+      "attributes": {
+        "endpoint": true,
+        "httpMethod": "POST",
+        "route": "/orders/{id:guid}/place"
+      },
+      "evidence": []
     }
   ],
   "edges": [
-    {
-      "id": "r_00fa6029438d23ec",
-      "kind": "references",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_cb44a8c8af16eb19",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "role": "local"
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 11,
-            "startColumn": 5,
-            "endLine": 11,
-            "endColumn": 8
-          },
-          "evidence": "e_b00b142af7f761da"
-        }
-      ]
-    },
-    {
-      "id": "r_046b850a92ce9efa",
-      "kind": "calls",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_6cd74c091220add2",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "dispatch": "static",
-        "isAsync": true
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 12,
-            "startColumn": 74,
-            "endLine": 12,
-            "endColumn": 91
-          },
-          "evidence": "e_ae34b0bda557c77b"
-        }
-      ]
-    },
     {
       "id": "r_066eb2d56a98d31e",
       "kind": "calls",
@@ -2746,12 +2807,12 @@
         {
           "location": {
             "file": "src/Shop.Web/Program.cs",
-            "startLine": 9,
+            "startLine": 10,
             "startColumn": 56,
-            "endLine": 9,
+            "endLine": 10,
             "endColumn": 68
           },
-          "evidence": "e_c91a846e5d34d254"
+          "evidence": "e_a843ea307b202ea7"
         }
       ]
     },
@@ -2775,30 +2836,6 @@
             "endColumn": 71
           },
           "evidence": "e_89d63e0d730dcbac"
-        }
-      ]
-    },
-    {
-      "id": "r_0c741aa17f0b294a",
-      "kind": "calls",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_f4a9acd370705200",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "dispatch": "static"
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 15,
-            "startColumn": 66,
-            "endLine": 15,
-            "endColumn": 81
-          },
-          "evidence": "e_ff9376b6c3280ee4"
         }
       ]
     },
@@ -2871,6 +2908,54 @@
             "endColumn": 26
           },
           "evidence": "e_2369e88ae005f7c4"
+        }
+      ]
+    },
+    {
+      "id": "r_0e754618cdaf168d",
+      "kind": "references",
+      "source": "n_7513f97ca1df9e53",
+      "target": "n_abc3a73a0d02ca00",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "role": "generic_argument"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 7,
+            "startColumn": 44,
+            "endLine": 7,
+            "endColumn": 59
+          },
+          "evidence": "e_5c17835215f8f024"
+        }
+      ]
+    },
+    {
+      "id": "r_0f578a2978a393c3",
+      "kind": "calls",
+      "source": "n_ff9981b8eda4e08a",
+      "target": "n_97ef7b119388cc0b",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "dispatch": "static"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 12,
+            "startColumn": 25,
+            "endLine": 12,
+            "endColumn": 33
+          },
+          "evidence": "e_4841bff276951b09"
         }
       ]
     },
@@ -3062,6 +3147,30 @@
             "endColumn": 1
           },
           "evidence": "e_21bb2e7f0d45b4fb"
+        }
+      ]
+    },
+    {
+      "id": "r_1bfa40ccf8c2ce95",
+      "kind": "references",
+      "source": "n_06d1e844ed8b39e3",
+      "target": "n_824911ce223d888a",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "role": "generic_argument"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 16,
+            "startColumn": 47,
+            "endLine": 16,
+            "endColumn": 62
+          },
+          "evidence": "e_a585d8dfc60188b8"
         }
       ]
     },
@@ -3285,6 +3394,30 @@
             "endColumn": 1
           },
           "evidence": "e_727b65cede0504cf"
+        }
+      ]
+    },
+    {
+      "id": "r_3564e5e7501d413b",
+      "kind": "calls",
+      "source": "n_06d1e844ed8b39e3",
+      "target": "n_f4a9acd370705200",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "dispatch": "static"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 16,
+            "startColumn": 66,
+            "endLine": 16,
+            "endColumn": 81
+          },
+          "evidence": "e_55bed2733578fc62"
         }
       ]
     },
@@ -3634,6 +3767,30 @@
             "endColumn": 50
           },
           "evidence": "e_b91ee405f3f99419"
+        }
+      ]
+    },
+    {
+      "id": "r_4ded3db1a22cbc8c",
+      "kind": "references",
+      "source": "n_ff9981b8eda4e08a",
+      "target": "n_cb44a8c8af16eb19",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "role": "local"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 12,
+            "startColumn": 5,
+            "endLine": 12,
+            "endColumn": 8
+          },
+          "evidence": "e_aba821c5625e789a"
         }
       ]
     },
@@ -4004,30 +4161,6 @@
       ]
     },
     {
-      "id": "r_862814ffc8fce42a",
-      "kind": "references",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_824911ce223d888a",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "role": "generic_argument"
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 15,
-            "startColumn": 47,
-            "endLine": 15,
-            "endColumn": 62
-          },
-          "evidence": "e_cc9b2bfae899df03"
-        }
-      ]
-    },
-    {
       "id": "r_8ba9657a6cfb61c3",
       "kind": "calls",
       "source": "n_d6e980bc9fb78ba4",
@@ -4070,30 +4203,6 @@
             "endColumn": 1
           },
           "evidence": "e_e3afe8efc4378a20"
-        }
-      ]
-    },
-    {
-      "id": "r_8f9d1eeb0daf8197",
-      "kind": "calls",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_1c48fcddef0c4b53",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "dispatch": "static"
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 15,
-            "startColumn": 32,
-            "endLine": 15,
-            "endColumn": 65
-          },
-          "evidence": "e_9480d43186a9c9dd"
         }
       ]
     },
@@ -4454,30 +4563,6 @@
       ]
     },
     {
-      "id": "r_a143adeab95a63bd",
-      "kind": "references",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_1a4d8acd7fd40082",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "role": "other"
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 15,
-            "startColumn": 36,
-            "endLine": 15,
-            "endColumn": 63
-          },
-          "evidence": "e_d3c08012e57f27cf"
-        }
-      ]
-    },
-    {
       "id": "r_a2e4052865f81803",
       "kind": "reads",
       "source": "n_c6ab5944f7aed989",
@@ -4574,6 +4659,31 @@
               "linq"
             ]
           }
+        }
+      ]
+    },
+    {
+      "id": "r_aad43354c6428608",
+      "kind": "calls",
+      "source": "n_ff9981b8eda4e08a",
+      "target": "n_6cd74c091220add2",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "dispatch": "static",
+        "isAsync": true
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 13,
+            "startColumn": 74,
+            "endLine": 13,
+            "endColumn": 91
+          },
+          "evidence": "e_dd093d7cf450e57d"
         }
       ]
     },
@@ -4988,6 +5098,30 @@
       ]
     },
     {
+      "id": "r_c8c0b4198182f423",
+      "kind": "references",
+      "source": "n_06d1e844ed8b39e3",
+      "target": "n_1a4d8acd7fd40082",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "role": "other"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 16,
+            "startColumn": 36,
+            "endLine": 16,
+            "endColumn": 63
+          },
+          "evidence": "e_ead1296ae7c499d9"
+        }
+      ]
+    },
+    {
       "id": "r_cc269bacc15eea8c",
       "kind": "calls",
       "source": "n_b27784a71a37d4db",
@@ -5269,30 +5403,6 @@
       ]
     },
     {
-      "id": "r_dcd3383706f06f31",
-      "kind": "calls",
-      "source": "n_7513f97ca1df9e53",
-      "target": "n_97ef7b119388cc0b",
-      "resolution": "resolved",
-      "confidence": "certain",
-      "weight": 1,
-      "attributes": {
-        "dispatch": "static"
-      },
-      "occurrences": [
-        {
-          "location": {
-            "file": "src/Shop.Web/Program.cs",
-            "startLine": 11,
-            "startColumn": 25,
-            "endLine": 11,
-            "endColumn": 33
-          },
-          "evidence": "e_d919defdc7db9bcd"
-        }
-      ]
-    },
-    {
       "id": "r_deb710fee135ec5f",
       "kind": "calls",
       "source": "n_d9afcfe3bceaf460",
@@ -5348,6 +5458,30 @@
             "loopKinds": [],
             "transactionScope": "t_10036db06c3ecb66"
           }
+        }
+      ]
+    },
+    {
+      "id": "r_e93d2671a4475384",
+      "kind": "calls",
+      "source": "n_a7cfaea21f737988",
+      "target": "n_3608772e39a5376c",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "dispatch": "interface"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/StockSyncWorker.cs",
+            "startLine": 11,
+            "startColumn": 23,
+            "endLine": 11,
+            "endColumn": 50
+          },
+          "evidence": "e_fe7b67895fef2bb2"
         }
       ]
     },
@@ -5513,6 +5647,30 @@
             "endColumn": 62
           },
           "evidence": "e_e3afdbef24a510e8"
+        }
+      ]
+    },
+    {
+      "id": "r_f50d3ed5e78b660f",
+      "kind": "calls",
+      "source": "n_06d1e844ed8b39e3",
+      "target": "n_1c48fcddef0c4b53",
+      "resolution": "resolved",
+      "confidence": "certain",
+      "weight": 1,
+      "attributes": {
+        "dispatch": "static"
+      },
+      "occurrences": [
+        {
+          "location": {
+            "file": "src/Shop.Web/Program.cs",
+            "startLine": 16,
+            "startColumn": 32,
+            "endLine": 16,
+            "endColumn": 65
+          },
+          "evidence": "e_ab107343fcc2a556"
         }
       ]
     },
@@ -5916,23 +6074,6 @@
       "subject": "n_1ce3de6ec72a889f"
     },
     {
-      "id": "e_1650891aea797937",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.declaration",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 1,
-        "startColumn": 1,
-        "endLine": 18,
-        "endColumn": 1
-      },
-      "subject": "n_d1a47a6acbedb2e0"
-    },
-    {
       "id": "e_17aa680333ecc1ed",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.declaration",
@@ -6050,6 +6191,23 @@
         "endColumn": 60
       },
       "subject": "n_f4a9acd370705200"
+    },
+    {
+      "id": "e_1d318c3cb7fb21ad",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.declaration",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/StockSyncWorker.cs",
+        "startLine": 5,
+        "startColumn": 1,
+        "endLine": 15,
+        "endColumn": 2
+      },
+      "subject": "n_abc3a73a0d02ca00"
     },
     {
       "id": "e_1ed60a63cfeea7ce",
@@ -6681,6 +6839,23 @@
       "subject": "n_1f55f9057a1611f2"
     },
     {
+      "id": "e_4841bff276951b09",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.invocation",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 12,
+        "startColumn": 25,
+        "endLine": 12,
+        "endColumn": 33
+      },
+      "subject": "r_0f578a2978a393c3"
+    },
+    {
       "id": "e_48d57751b1efaa3e",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -6800,6 +6975,23 @@
       "subject": "r_967e533cd214dd73"
     },
     {
+      "id": "e_55bed2733578fc62",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.invocation",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 16,
+        "startColumn": 66,
+        "endLine": 16,
+        "endColumn": 81
+      },
+      "subject": "r_3564e5e7501d413b"
+    },
+    {
       "id": "e_5b0588b081c2346e",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.declaration",
@@ -6832,6 +7024,23 @@
         "endColumn": 42
       },
       "subject": "n_a2c62adfdb5e9317"
+    },
+    {
+      "id": "e_5c17835215f8f024",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.type_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 7,
+        "startColumn": 44,
+        "endLine": 7,
+        "endColumn": 59
+      },
+      "subject": "r_0e754618cdaf168d"
     },
     {
       "id": "e_5d41f3e0ec6903d5",
@@ -7684,23 +7893,6 @@
       "subject": "n_e34d9e2532d1700e"
     },
     {
-      "id": "e_9480d43186a9c9dd",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.object_creation",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 15,
-        "startColumn": 32,
-        "endLine": 15,
-        "endColumn": 65
-      },
-      "subject": "r_8f9d1eeb0daf8197"
-    },
-    {
       "id": "e_957312ab6ad72692",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -7835,6 +8027,23 @@
         "endColumn": 2
       },
       "subject": "n_3e10d9bff2165ad0"
+    },
+    {
+      "id": "e_9bfdb10f5adba1dd",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.declaration",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 1,
+        "startColumn": 1,
+        "endLine": 19,
+        "endColumn": 1
+      },
+      "subject": "n_d1a47a6acbedb2e0"
     },
     {
       "id": "e_9c25aa4fb80c1d89",
@@ -7990,6 +8199,23 @@
       "subject": "r_25b2bfea7924d4fd"
     },
     {
+      "id": "e_a585d8dfc60188b8",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.type_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 16,
+        "startColumn": 47,
+        "endLine": 16,
+        "endColumn": 62
+      },
+      "subject": "r_1bfa40ccf8c2ce95"
+    },
+    {
       "id": "e_a74ccabeb84f9d9f",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -8005,6 +8231,23 @@
         "endColumn": 39
       },
       "subject": "r_dbe0b3adeac3206e"
+    },
+    {
+      "id": "e_a843ea307b202ea7",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.type_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 10,
+        "startColumn": 56,
+        "endLine": 10,
+        "endColumn": 68
+      },
+      "subject": "r_079ce47faac97570"
     },
     {
       "id": "e_a8a7a0e74b27a13c",
@@ -8039,6 +8282,40 @@
         "endColumn": 51
       },
       "subject": "r_bafe788837a6cbb7"
+    },
+    {
+      "id": "e_ab107343fcc2a556",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.object_creation",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 16,
+        "startColumn": 32,
+        "endLine": 16,
+        "endColumn": 65
+      },
+      "subject": "r_f50d3ed5e78b660f"
+    },
+    {
+      "id": "e_aba821c5625e789a",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.type_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 12,
+        "startColumn": 5,
+        "endLine": 12,
+        "endColumn": 8
+      },
+      "subject": "r_4ded3db1a22cbc8c"
     },
     {
       "id": "e_abf21b46b7331d20",
@@ -8143,23 +8420,6 @@
       "subject": "n_0d2eaee95cc263a1"
     },
     {
-      "id": "e_ae34b0bda557c77b",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.invocation",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 12,
-        "startColumn": 74,
-        "endLine": 12,
-        "endColumn": 91
-      },
-      "subject": "r_046b850a92ce9efa"
-    },
-    {
       "id": "e_aebe1d127d6f35fb",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -8192,23 +8452,6 @@
         "endColumn": 22
       },
       "subject": "r_0f82b4a8b6a16424"
-    },
-    {
-      "id": "e_b00b142af7f761da",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.type_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 11,
-        "startColumn": 5,
-        "endLine": 11,
-        "endColumn": 8
-      },
-      "subject": "r_00fa6029438d23ec"
     },
     {
       "id": "e_b2158e4970cb58cb",
@@ -8466,40 +8709,6 @@
       "subject": "n_aaac7a03e1d68f58"
     },
     {
-      "id": "e_c91a846e5d34d254",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.type_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 9,
-        "startColumn": 56,
-        "endLine": 9,
-        "endColumn": 68
-      },
-      "subject": "r_079ce47faac97570"
-    },
-    {
-      "id": "e_ca7d3e8626bd716e",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.declaration",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 1,
-        "startColumn": 1,
-        "endLine": 18,
-        "endColumn": 1
-      },
-      "subject": "n_7513f97ca1df9e53"
-    },
-    {
       "id": "e_cc289e0837ff77d6",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.declaration",
@@ -8549,23 +8758,6 @@
         "endColumn": 2
       },
       "subject": "n_cde59df3be30b758"
-    },
-    {
-      "id": "e_cc9b2bfae899df03",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.type_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 15,
-        "startColumn": 47,
-        "endLine": 15,
-        "endColumn": 62
-      },
-      "subject": "r_862814ffc8fce42a"
     },
     {
       "id": "e_cee08cc5f6bf27fa",
@@ -8670,23 +8862,6 @@
       "subject": "r_efefb05af98735c8"
     },
     {
-      "id": "e_d3c08012e57f27cf",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.type_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 15,
-        "startColumn": 36,
-        "endLine": 15,
-        "endColumn": 63
-      },
-      "subject": "r_a143adeab95a63bd"
-    },
-    {
       "id": "e_d3e958d8f71e5496",
       "category": "configuration_derived",
       "method": "msbuild.project_reference",
@@ -8755,23 +8930,6 @@
       "subject": "n_30387d42ebce1953"
     },
     {
-      "id": "e_d919defdc7db9bcd",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.invocation",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 11,
-        "startColumn": 25,
-        "endLine": 11,
-        "endColumn": 33
-      },
-      "subject": "r_dcd3383706f06f31"
-    },
-    {
       "id": "e_d9476aada7f8331c",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -8804,6 +8962,40 @@
         "endColumn": 46
       },
       "subject": "r_c3157e951b883085"
+    },
+    {
+      "id": "e_dd093d7cf450e57d",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.invocation",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 13,
+        "startColumn": 74,
+        "endLine": 13,
+        "endColumn": 91
+      },
+      "subject": "r_aad43354c6428608"
+    },
+    {
+      "id": "e_df4d2de3f3ee36d4",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.declaration",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 1,
+        "startColumn": 1,
+        "endLine": 19,
+        "endColumn": 1
+      },
+      "subject": "n_7513f97ca1df9e53"
     },
     {
       "id": "e_df86b1799a38d28e",
@@ -9078,6 +9270,23 @@
       "subject": "n_787da5ac6ac3469b"
     },
     {
+      "id": "e_ead1296ae7c499d9",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.type_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Program.cs",
+        "startLine": 16,
+        "startColumn": 36,
+        "endLine": 16,
+        "endColumn": 63
+      },
+      "subject": "r_c8c0b4198182f423"
+    },
+    {
       "id": "e_eb30cfc65b3cdfb2",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -9195,6 +9404,23 @@
         "endColumn": 31
       },
       "subject": "n_5ca385d1a8cfec63"
+    },
+    {
+      "id": "e_f3a8b61ad8767414",
+      "category": "compiler_resolved",
+      "method": "roslyn.semantic.declaration",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/StockSyncWorker.cs",
+        "startLine": 7,
+        "startColumn": 5,
+        "endLine": 14,
+        "endColumn": 6
+      },
+      "subject": "n_a7cfaea21f737988"
     },
     {
       "id": "e_f4b7b6a4da402774",
@@ -9367,7 +9593,7 @@
       "subject": "r_6fe12395426bc2ce"
     },
     {
-      "id": "e_ff9376b6c3280ee4",
+      "id": "e_fe7b67895fef2bb2",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
       "producer": {
@@ -9375,13 +9601,13 @@
         "version": "0.1.0"
       },
       "location": {
-        "file": "src/Shop.Web/Program.cs",
-        "startLine": 15,
-        "startColumn": 66,
-        "endLine": 15,
-        "endColumn": 81
+        "file": "src/Shop.Web/StockSyncWorker.cs",
+        "startLine": 11,
+        "startColumn": 23,
+        "endLine": 11,
+        "endColumn": 50
       },
-      "subject": "r_0c741aa17f0b294a"
+      "subject": "r_e93d2671a4475384"
     }
   ]
 }

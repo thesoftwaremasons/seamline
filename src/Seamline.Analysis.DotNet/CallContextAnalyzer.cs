@@ -63,11 +63,14 @@ internal sealed class CallContextAnalyzer
     {
         CommonForEachStatementSyntax f when child == f.Statement => "foreach",
         ForStatementSyntax f when child != f.Declaration && !(child is ExpressionSyntax e && f.Initializers.Contains(e)) => "for",
-        WhileStatementSyntax => "while",
-        DoStatementSyntax => "do",
+        WhileStatementSyntax w when !IsPolling(w.Condition) => "while",
+        DoStatementSyntax d when !IsPolling(d.Condition) => "do",
         AnonymousFunctionExpressionSyntax lambda when IteratingCall(lambda) is { } name => name,
         _ => null,
     };
+
+    private static bool IsPolling(ExpressionSyntax condition) =>
+        condition.DescendantNodesAndSelf().Any(n => n is SimpleNameSyntax { Identifier.ValueText: "IsCancellationRequested" or "WaitForNextTickAsync" });
 
     private string? IteratingCall(AnonymousFunctionExpressionSyntax lambda)
     {

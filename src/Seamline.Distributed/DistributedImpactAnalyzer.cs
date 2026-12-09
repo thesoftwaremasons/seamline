@@ -43,6 +43,8 @@ public static class DistributedImpactAnalyzer
         "Each loop is assumed to run the configured number of iterations. Recursive calls are counted once.",
         "Calls are assumed sequential unless they are in a Parallel loop. Task.WhenAll and other fan-out are not detected.",
         "Calls through an interface stop at the interface member, so remote calls made by its implementations are not followed.",
+        "Startup code in Main is not a request. Minimal API handlers are entry points of their own, and route group prefixes are not added to their routes.",
+        "Loops that poll until cancellation or a timer tick, as in hosted services, are treated as schedules, not as loops.",
         "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries.",
     ];
 
@@ -59,7 +61,7 @@ public static class DistributedImpactAnalyzer
             .Select(e => e.Target)
             .ToHashSet(StringComparer.Ordinal);
         var entries = graph.Nodes
-            .Where(n => IsOperation(n) && componentOf(n.Id) is not null && !callers.Contains(n.Id))
+            .Where(n => IsOperation(n) && componentOf(n.Id) is not null && !callers.Contains(n.Id) && n.Attributes.GetValueOrDefault("isCompositionRoot") is not true)
             .OrderBy(n => n.Id, StringComparer.Ordinal)
             .ToList();
 

@@ -1,5 +1,5 @@
 {
-  "snapshotId": "s_f826d74739d0e050",
+  "snapshotId": "s_7c2116161417deea",
   "mode": "trusted",
   "projects": {
     "total": 8,
@@ -7,14 +7,14 @@
     "failed": []
   },
   "documents": {
-    "total": 42,
-    "analyzed": 42,
+    "total": 43,
+    "analyzed": 43,
     "generated": 24
   },
   "compilationErrors": 3,
   "references": {
-    "total": 59,
-    "resolved": 54,
+    "total": 63,
+    "resolved": 58,
     "ambiguous": 0,
     "unresolved": 5,
     "unresolvedByReason": {
@@ -22,7 +22,7 @@
       "missing_reference": 3,
       "reflection": 1
     },
-    "resolvedRatio": 0.9152542372881356
+    "resolvedRatio": 0.9206349206349206
   },
   "limitations": [
     "Interface and virtual calls are linked to the declared member only.",

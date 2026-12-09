@@ -384,7 +384,33 @@ internal sealed partial class RoslynGraphBuilder
             node.Attributes["isStatic"] = true;
         }
 
+        if (method.IsStatic && method.Name is "Main" or "<Main>$")
+        {
+            node.Attributes["isCompositionRoot"] = true;
+        }
+
         Declare(node, method);
+        return node;
+    }
+
+    private Node? EndpointNode(IMethodSymbol host, string verb, string route, SourceLocation location)
+    {
+        if (MethodNode(Canonical(host)) is not { } owner)
+        {
+            return null;
+        }
+
+        var key = $"{owner.Key}|endpoint:{verb} {route}";
+        if (_graph.FindByKey(NodeKind.Method, key) is { } existing)
+        {
+            return existing;
+        }
+
+        var node = _graph.AddNode(NodeKind.Method, key, $"{verb} {route}", owner.ParentId, "method", "csharp");
+        node.Attributes["endpoint"] = true;
+        node.Attributes["httpMethod"] = verb;
+        node.Attributes["route"] = route;
+        node.Locations.Add(location);
         return node;
     }
 
@@ -709,6 +735,8 @@ internal sealed partial class RoslynGraphBuilder
             {
                 switch (symbol)
                 {
+                    case IMethodSymbol { MethodKind: MethodKind.LambdaMethod or MethodKind.AnonymousFunction } lambda when Endpoint(lambda) is { } endpoint:
+                        return endpoint;
                     case IMethodSymbol { MethodKind: not (MethodKind.LambdaMethod or MethodKind.LocalFunction or MethodKind.AnonymousFunction) } method:
                         return _owner.NodeFor(method);
                     case INamedTypeSymbol type:
@@ -720,6 +748,45 @@ internal sealed partial class RoslynGraphBuilder
 
             return null;
         }
+
+        private Node? Endpoint(IMethodSymbol lambda)
+        {
+            if (lambda.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(_cancellationToken) is not AnonymousFunctionExpressionSyntax syntax
+                || syntax.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax invocation } arguments }
+                || CallContextAnalyzer.InvokedName(invocation) is not { } name
+                || HttpVerb(name) is not { } verb
+                || arguments.Arguments.Count < 2)
+            {
+                return null;
+            }
+
+            var host = lambda.ContainingSymbol;
+            while (host is IMethodSymbol { MethodKind: MethodKind.LambdaMethod or MethodKind.LocalFunction or MethodKind.AnonymousFunction })
+            {
+                host = host.ContainingSymbol;
+            }
+
+            if (host is not IMethodSymbol hostMethod)
+            {
+                return null;
+            }
+
+            var routeExpression = arguments.Arguments[0].Expression;
+            var route = _model.GetConstantValue(routeExpression, _cancellationToken) is { HasValue: true, Value: string text } ? text : routeExpression.ToString();
+            return _owner.EndpointNode(hostMethod, verb, route, Location(invocation));
+        }
+
+        private static string? HttpVerb(string name) => name switch
+        {
+            "MapGet" => "GET",
+            "MapPost" => "POST",
+            "MapPut" => "PUT",
+            "MapDelete" => "DELETE",
+            "MapPatch" => "PATCH",
+            "MapMethods" or "Map" => "ANY",
+            "MapFallback" => "FALLBACK",
+            _ => null,
+        };
 
         private static SortedDictionary<string, object> CallAttributes(InvocationExpressionSyntax invocation, IMethodSymbol method)
         {

@@ -42,6 +42,11 @@ public sealed class CoverageRules(Coverage coverage, double unresolvedThreshold 
             }
 
             var project = graph.GetNode(group.Key!);
+            if (project.Attributes.GetValueOrDefault("isTest") is true)
+            {
+                continue;
+            }
+
             yield return new Finding(
                 StableId.ForFinding("SL-COV-002", [project.Id]),
                 "SL-COV-002",

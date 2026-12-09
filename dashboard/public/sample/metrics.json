@@ -1,7 +1,7 @@
 {
   "schema": "urn:seamline:schema:metrics:0.1.0",
   "schemaVersion": "0.1.0",
-  "snapshotId": "s_f826d74739d0e050",
+  "snapshotId": "s_7c2116161417deea",
   "projects": [
     {
       "id": "n_c86e75f1f7870e86",
@@ -43,11 +43,11 @@
       "id": "n_4859c09ecdc38304",
       "name": "Shop.Inventory",
       "kind": "project",
-      "afferentCoupling": 1,
+      "afferentCoupling": 2,
       "efferentCoupling": 1,
-      "instability": 0.5,
+      "instability": 0.3333,
       "abstractness": 0.5,
-      "distanceFromMainSequence": 0,
+      "distanceFromMainSequence": 0.1667,
       "types": 2,
       "abstractTypes": 1
     },
@@ -92,11 +92,11 @@
       "name": "Shop.Web",
       "kind": "project",
       "afferentCoupling": 0,
-      "efferentCoupling": 3,
+      "efferentCoupling": 4,
       "instability": 1,
       "abstractness": 0,
       "distanceFromMainSequence": 0,
-      "types": 1,
+      "types": 2,
       "abstractTypes": 0
     }
   ],
@@ -106,7 +106,7 @@
       "name": "<global>",
       "kind": "namespace",
       "afferentCoupling": 0,
-      "efferentCoupling": 4,
+      "efferentCoupling": 5,
       "instability": 1,
       "abstractness": 0,
       "distanceFromMainSequence": 0,
@@ -177,11 +177,11 @@
       "id": "n_083aa21565e094f4",
       "name": "Shop.Inventory",
       "kind": "namespace",
-      "afferentCoupling": 1,
+      "afferentCoupling": 2,
       "efferentCoupling": 1,
-      "instability": 0.5,
+      "instability": 0.3333,
       "abstractness": 0.5,
-      "distanceFromMainSequence": 0,
+      "distanceFromMainSequence": 0.1667,
       "types": 2,
       "abstractTypes": 1
     },
@@ -244,6 +244,18 @@
       "distanceFromMainSequence": 0.4,
       "types": 5,
       "abstractTypes": 3
+    },
+    {
+      "id": "n_2ab5dceb0ceed8d5",
+      "name": "Shop.Web",
+      "kind": "namespace",
+      "afferentCoupling": 1,
+      "efferentCoupling": 1,
+      "instability": 0.5,
+      "abstractness": 0,
+      "distanceFromMainSequence": 0.5,
+      "types": 1,
+      "abstractTypes": 0
     }
   ],
   "types": [
@@ -298,7 +310,7 @@
     {
       "id": "n_30387d42ebce1953",
       "name": "IInventoryService",
-      "fanIn": 2,
+      "fanIn": 3,
       "fanOut": 0
     },
     {
@@ -395,7 +407,13 @@
       "id": "n_d1a47a6acbedb2e0",
       "name": "Program",
       "fanIn": 0,
-      "fanOut": 4
+      "fanOut": 5
+    },
+    {
+      "id": "n_abc3a73a0d02ca00",
+      "name": "StockSyncWorker",
+      "fanIn": 1,
+      "fanOut": 1
     }
   ]
 }
