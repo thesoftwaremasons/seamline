@@ -56,6 +56,10 @@ Tools in `Seamline.Mcp` read snapshots and nothing else. They must not analyze, 
 - **Deterministic output.** Sort collections by id before writing, avoid unordered dictionaries in output paths, and never write absolute paths or timestamps into `graph.json` or `findings.json`.
 - **Engines don't see Roslyn.** Only `Seamline.Analysis.DotNet` may reference `Microsoft.CodeAnalysis`. Everything else works on the language-neutral graph in `Seamline.Graph`.
 
+## Releasing
+
+Push a tag such as `v0.1.0`. The release workflow builds the dashboard, runs the tests, packs the `seamline` tool with the dashboard bundled, smoke-tests the installed tool, attaches the package to a GitHub release and, when the `NUGET_API_KEY` secret is set, publishes it to nuget.org.
+
 ## Developer Certificate of Origin
 
 Contributions are accepted under the [Developer Certificate of Origin](https://developercertificate.org/). Sign off every commit:
