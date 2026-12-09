@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
 using Seamline.Findings;
+using Seamline.Graph.Metrics;
 using Seamline.Graph.Serialization;
 
 namespace Seamline.Cli;
@@ -19,6 +20,7 @@ internal static class SnapshotWriter
             ("graph.json", GraphDocument.From(result.Graph, result.Snapshot)),
             ("findings.json", findings),
             ("coverage.json", result.Coverage),
+            ("metrics.json", CouplingMetrics.Compute(result.Graph, result.Snapshot.Id)),
         };
 
         foreach (var (name, content) in files)

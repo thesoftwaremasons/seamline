@@ -1,5 +1,6 @@
 using Seamline.Analysis.DotNet;
 using Seamline.Findings;
+using Seamline.Graph.Metrics;
 using Seamline.Graph.Model;
 
 namespace Seamline.IntegrationTests;
@@ -133,5 +134,17 @@ public class PlantedFactsTests
 
         Assert.All(result.Graph.Edges, e => Assert.All(e.Occurrences, o => Assert.NotNull(result.Graph.FindEvidence(o.Evidence))));
         Assert.All(findings.Findings, f => Assert.NotEmpty(f.Evidence));
+    }
+
+    [Fact]
+    public async Task Shared_kernel_is_stable_and_web_host_is_unstable()
+    {
+        var (result, _) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
+
+        var projects = CouplingMetrics.Components(result.Graph, NodeKind.Project).ToDictionary(m => m.Name);
+
+        Assert.Equal(0.0, projects["Shop.Shared"].Instability);
+        Assert.Equal(1.0, projects["Shop.Web"].Instability);
+        Assert.True(projects["Shop.Shared"].AfferentCoupling >= 4);
     }
 }

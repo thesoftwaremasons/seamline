@@ -46,6 +46,7 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `graph.json` | Nodes, edges with every call site, and the evidence for each |
 | `findings.json` | Cycles, coverage problems and dynamic calls, each with severity, confidence and evidence |
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
+| `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
 
 Two runs on the same input produce byte-identical `graph.json` and `findings.json`.
