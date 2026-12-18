@@ -21,6 +21,7 @@ Every edge points at the file and span that proves it. Every finding says how co
 | What does production do that the code does not show? | [Runtime evidence](#runtime-evidence) |
 | Are the architecture rules still holding? | [Architecture policies](#architecture-policies) |
 | How did the architecture change since last month? | [Architectural drift](#architectural-drift) |
+| Can I see the rules in my editor? | [In the editor](#in-the-editor) |
 | Can my coding agent ask these questions? | [Use it from an AI agent (MCP)](#use-it-from-an-ai-agent-mcp) |
 
 Seamline reads code and never runs it unless you pass `--trust`. See [Safe mode and `--trust`](#safe-mode-and---trust).
@@ -404,6 +405,23 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `SL-GOV-001` | A policy exemption has expired | minor |
 | `SL-GOV-002` | A policy exemption no longer matches any violation | info |
 
+### In the editor
+
+The rules that need only one project also ship as Roslyn analyzers, so they appear in Visual Studio, VS Code and Rider as you work, and in every `dotnet build`:
+
+```bash
+dotnet add package Seamline.Analyzers
+```
+
+| Diagnostic | Rule | Default |
+|---|---|---|
+| `SLCYCLE001` | `SL-CYCLE-001` namespace cycle | warning |
+| `SLCYCLE002` | `SL-CYCLE-002` type cycle | info |
+| `SLDATA001` | `SL-DATA-001` EF Core query or write inside a loop | warning |
+| `SLDYN001` | `SL-DYN-001` call through reflection or `dynamic` | info |
+
+Change a severity with `dotnet_diagnostic.SLCYCLE001.severity = error` in `.editorconfig`. Project cycles, extraction impact and everything else that needs the whole solution still come from `seamline analyze`.
+
 ## Exit codes
 
 | Code | Meaning |
@@ -419,7 +437,8 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | Project | Role |
 |---|---|
 | `Seamline.Graph` | Language-neutral graph model, stable ids, deterministic JSON, Tarjan SCC, roll-ups and coupling metrics |
-| `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
+| `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context |
+| `Seamline.Analyzers` | The single-project rules as Roslyn analyzers for the editor and `dotnet build` (netstandard2.0, packed as `Seamline.Analyzers`) |
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
 | `Seamline.Discovery` | Candidate boundaries: Louvain clustering over code, data and git change coupling |

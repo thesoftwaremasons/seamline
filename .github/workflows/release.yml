@@ -30,7 +30,9 @@ jobs:
       - run: dotnet restore fixtures/SampleApplication/src/Shop.Web/Shop.Web.csproj
       - run: dotnet test --configuration Release --no-build
       - name: Pack
-        run: dotnet pack src/Seamline.Cli --configuration Release --output packages -p:Version=${GITHUB_REF_NAME#v}
+        run: |
+          dotnet pack src/Seamline.Cli --configuration Release --output packages -p:Version=${GITHUB_REF_NAME#v}
+          dotnet pack src/Seamline.Analyzers --configuration Release --output packages -p:Version=${GITHUB_REF_NAME#v}
       - name: Smoke test the tool
         run: |
           dotnet tool install Seamline --tool-path tools --add-source packages --version ${GITHUB_REF_NAME#v}
