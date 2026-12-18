@@ -3,11 +3,11 @@
   "schemaVersion": "0.1.0",
   "snapshotId": "s_764df8653df7de32",
   "resolution": 1,
-  "modularity": 0.5081,
+  "modularity": 0.4477,
   "inputs": {
     "types": 26,
     "tables": 3,
-    "codeLinks": 31,
+    "codeLinks": 37,
     "dataLinks": 4,
     "historyUsed": false,
     "historyCommits": 0,
@@ -15,30 +15,169 @@
   },
   "candidates": [
     {
-      "id": "b_b0e63b82beacfd09",
-      "name": "Shop.Customers + Shop.Shared",
-      "confidence": "medium",
-      "cohesion": 0.7222,
+      "id": "b_92b47d7c675d3403",
+      "name": "Shop.Orders + Shop.Shared",
+      "confidence": "high",
+      "cohesion": 0.75,
       "types": 8,
+      "core": [
+        "OrderService",
+        "Order",
+        "OrderLine"
+      ],
+      "projects": [
+        "Shop.Data",
+        "Shop.Orders",
+        "Shop.Payments",
+        "Shop.Shared"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Orders.Application",
+          "types": 2
+        },
+        {
+          "namespace": "Shop.Orders.Domain",
+          "types": 2
+        },
+        {
+          "namespace": "Shop.Shared",
+          "types": 2
+        },
+        {
+          "namespace": "Shop.Data",
+          "types": 1
+        },
+        {
+          "namespace": "Shop.Payments",
+          "types": 1
+        }
+      ],
+      "tables": [
+        "Orders"
+      ],
+      "sharedTables": [
+        "Products"
+      ],
+      "dependsOn": [
+        {
+          "candidate": "Shop.Inventory + Shop.Shared",
+          "weight": 5
+        },
+        {
+          "candidate": "Shop.Data",
+          "weight": 2
+        },
+        {
+          "candidate": "Shop.Customers + Shop.Shared",
+          "weight": 1
+        },
+        {
+          "candidate": "Shop.Payments",
+          "weight": 1
+        }
+      ],
+      "usedBy": [
+        {
+          "candidate": "Shop.Inventory + Shop.Shared",
+          "weight": 4
+        },
+        {
+          "candidate": "Shop.Data",
+          "weight": 2
+        }
+      ],
+      "internal": {
+        "code": 47,
+        "data": 1,
+        "history": 0,
+        "total": 48
+      },
+      "external": {
+        "code": 15,
+        "data": 1,
+        "history": 0,
+        "total": 16
+      },
+      "members": [
+        {
+          "id": "n_43a1a1161884d1b4",
+          "name": "OrderRecord",
+          "kind": "class",
+          "namespace": "Shop.Data",
+          "project": "Shop.Data"
+        },
+        {
+          "id": "n_e9910c1ccf6e1578",
+          "name": "OrderPolicy",
+          "kind": "class",
+          "namespace": "Shop.Orders.Application",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_3e10d9bff2165ad0",
+          "name": "OrderService",
+          "kind": "class",
+          "namespace": "Shop.Orders.Application",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_cb44a8c8af16eb19",
+          "name": "Order",
+          "kind": "class",
+          "namespace": "Shop.Orders.Domain",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_d413fdb36db2bae2",
+          "name": "OrderLine",
+          "kind": "class",
+          "namespace": "Shop.Orders.Domain",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_e283488b0bf2ad61",
+          "name": "PaymentLedger",
+          "kind": "class",
+          "namespace": "Shop.Payments",
+          "project": "Shop.Payments"
+        },
+        {
+          "id": "n_092324bc1ef625af",
+          "name": "ITransaction",
+          "kind": "interface",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        },
+        {
+          "id": "n_76d5bf560b0241bd",
+          "name": "IUnitOfWork",
+          "kind": "interface",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        }
+      ]
+    },
+    {
+      "id": "b_e174c9e41341302a",
+      "name": "Shop.Customers + Shop.Shared",
+      "confidence": "high",
+      "cohesion": 0.75,
+      "types": 6,
       "core": [
         "CustomerProfile",
         "LoyaltyAccount",
-        "IEntity"
+        "LoyaltyNotifier"
       ],
       "projects": [
         "Shop.Broken",
         "Shop.Customers",
-        "Shop.Shared",
-        "Shop.Web"
+        "Shop.Shared"
       ],
       "namespaces": [
         {
           "namespace": "Shop.Shared",
-          "types": 3
-        },
-        {
-          "namespace": "<global>",
-          "types": 1
+          "types": 2
         },
         {
           "namespace": "Shop.Broken",
@@ -59,42 +198,30 @@
       ],
       "tables": [],
       "sharedTables": [],
-      "dependsOn": [
+      "dependsOn": [],
+      "usedBy": [
         {
-          "candidate": "Shop.Orders",
+          "candidate": "Shop.Inventory + Shop.Shared",
           "weight": 2
         },
         {
-          "candidate": "Shop.Inventory",
+          "candidate": "Shop.Orders + Shop.Shared",
           "weight": 1
         }
       ],
-      "usedBy": [
-        {
-          "candidate": "Shop.Orders",
-          "weight": 2
-        }
-      ],
       "internal": {
-        "code": 13,
+        "code": 9,
         "data": 0,
         "history": 0,
-        "total": 13
+        "total": 9
       },
       "external": {
-        "code": 5,
+        "code": 3,
         "data": 0,
         "history": 0,
-        "total": 5
+        "total": 3
       },
       "members": [
-        {
-          "id": "n_d1a47a6acbedb2e0",
-          "name": "Program",
-          "kind": "class",
-          "namespace": "<global>",
-          "project": "Shop.Web"
-        },
         {
           "id": "n_7eb8262e5d788447",
           "name": "BrokenFeature",
@@ -131,13 +258,6 @@
           "project": "Shop.Shared"
         },
         {
-          "id": "n_1a4d8acd7fd40082",
-          "name": "Repository<T>",
-          "kind": "class",
-          "namespace": "Shop.Shared",
-          "project": "Shop.Shared"
-        },
-        {
           "id": "n_787da5ac6ac3469b",
           "name": "TextExtensions",
           "kind": "class",
@@ -147,54 +267,66 @@
       ]
     },
     {
-      "id": "b_80282f03283f2ec9",
+      "id": "b_9cc270f1937f044b",
       "name": "Shop.Data",
-      "confidence": "medium",
-      "cohesion": 0.6,
+      "confidence": "high",
+      "cohesion": 0.7692,
       "types": 4,
       "core": [
-        "ShopDbContext",
-        "OrderRecord",
+        "InventoryService",
+        "StockItem",
         "Product"
       ],
       "projects": [
-        "Shop.Data"
+        "Shop.Data",
+        "Shop.Inventory"
       ],
       "namespaces": [
         {
           "namespace": "Shop.Data",
-          "types": 4
+          "types": 3
+        },
+        {
+          "namespace": "Shop.Inventory",
+          "types": 1
         }
       ],
-      "tables": [],
-      "sharedTables": [],
-      "dependsOn": [],
+      "tables": [
+        "Products",
+        "stock_items"
+      ],
+      "sharedTables": [
+        "Products"
+      ],
+      "dependsOn": [
+        {
+          "candidate": "Shop.Orders + Shop.Shared",
+          "weight": 2
+        },
+        {
+          "candidate": "Shop.Inventory + Shop.Shared",
+          "weight": 1
+        }
+      ],
       "usedBy": [
         {
-          "candidate": "Shop.Orders",
-          "weight": 4
+          "candidate": "Shop.Orders + Shop.Shared",
+          "weight": 2
         }
       ],
       "internal": {
-        "code": 6,
-        "data": 0,
+        "code": 15,
+        "data": 5,
+        "history": 0,
+        "total": 20
+      },
+      "external": {
+        "code": 5,
+        "data": 1,
         "history": 0,
         "total": 6
       },
-      "external": {
-        "code": 4,
-        "data": 0,
-        "history": 0,
-        "total": 4
-      },
       "members": [
-        {
-          "id": "n_43a1a1161884d1b4",
-          "name": "OrderRecord",
-          "kind": "class",
-          "namespace": "Shop.Data",
-          "project": "Shop.Data"
-        },
         {
           "id": "n_b617140366e2256f",
           "name": "Product",
@@ -215,158 +347,92 @@
           "kind": "class",
           "namespace": "Shop.Data",
           "project": "Shop.Data"
+        },
+        {
+          "id": "n_f8b77ad59aef0a54",
+          "name": "InventoryService",
+          "kind": "class",
+          "namespace": "Shop.Inventory",
+          "project": "Shop.Inventory"
         }
       ]
     },
     {
-      "id": "b_621fe8ced4ff663a",
-      "name": "Shop.Orders",
-      "confidence": "medium",
-      "cohesion": 0.6316,
+      "id": "b_54780ff315e69ae3",
+      "name": "Shop.Inventory + Shop.Shared",
+      "confidence": "low",
+      "cohesion": 0.2941,
       "types": 4,
       "core": [
-        "Order",
-        "OrderService",
-        "OrderPolicy"
-      ],
-      "projects": [
-        "Shop.Orders"
-      ],
-      "namespaces": [
-        {
-          "namespace": "Shop.Orders.Application",
-          "types": 2
-        },
-        {
-          "namespace": "Shop.Orders.Domain",
-          "types": 2
-        }
-      ],
-      "tables": [
-        "Orders"
-      ],
-      "sharedTables": [
-        "Products"
-      ],
-      "dependsOn": [
-        {
-          "candidate": "Shop.Data",
-          "weight": 4
-        },
-        {
-          "candidate": "Shop.Shared",
-          "weight": 4
-        },
-        {
-          "candidate": "Shop.Customers + Shop.Shared",
-          "weight": 2
-        },
-        {
-          "candidate": "Shop.Payments",
-          "weight": 1
-        }
-      ],
-      "usedBy": [
-        {
-          "candidate": "Shop.Customers + Shop.Shared",
-          "weight": 2
-        }
-      ],
-      "internal": {
-        "code": 23,
-        "data": 1,
-        "history": 0,
-        "total": 24
-      },
-      "external": {
-        "code": 13,
-        "data": 1,
-        "history": 0,
-        "total": 14
-      },
-      "members": [
-        {
-          "id": "n_e9910c1ccf6e1578",
-          "name": "OrderPolicy",
-          "kind": "class",
-          "namespace": "Shop.Orders.Application",
-          "project": "Shop.Orders"
-        },
-        {
-          "id": "n_3e10d9bff2165ad0",
-          "name": "OrderService",
-          "kind": "class",
-          "namespace": "Shop.Orders.Application",
-          "project": "Shop.Orders"
-        },
-        {
-          "id": "n_cb44a8c8af16eb19",
-          "name": "Order",
-          "kind": "class",
-          "namespace": "Shop.Orders.Domain",
-          "project": "Shop.Orders"
-        },
-        {
-          "id": "n_d413fdb36db2bae2",
-          "name": "OrderLine",
-          "kind": "class",
-          "namespace": "Shop.Orders.Domain",
-          "project": "Shop.Orders"
-        }
-      ]
-    },
-    {
-      "id": "b_36630b9b19ae4654",
-      "name": "Shop.Inventory",
-      "confidence": "high",
-      "cohesion": 0.7778,
-      "types": 3,
-      "core": [
-        "InventoryService",
-        "IInventoryService",
+        "Program",
+        "Repository<T>",
         "StockSyncWorker"
       ],
       "projects": [
         "Shop.Inventory",
+        "Shop.Shared",
         "Shop.Web"
       ],
       "namespaces": [
         {
+          "namespace": "<global>",
+          "types": 1
+        },
+        {
           "namespace": "Shop.Inventory",
-          "types": 2
+          "types": 1
+        },
+        {
+          "namespace": "Shop.Shared",
+          "types": 1
         },
         {
           "namespace": "Shop.Web",
           "types": 1
         }
       ],
-      "tables": [
-        "Products",
-        "stock_items"
-      ],
-      "sharedTables": [
-        "Products"
-      ],
-      "dependsOn": [],
-      "usedBy": [
+      "tables": [],
+      "sharedTables": [],
+      "dependsOn": [
+        {
+          "candidate": "Shop.Orders + Shop.Shared",
+          "weight": 4
+        },
         {
           "candidate": "Shop.Customers + Shop.Shared",
+          "weight": 2
+        }
+      ],
+      "usedBy": [
+        {
+          "candidate": "Shop.Orders + Shop.Shared",
+          "weight": 5
+        },
+        {
+          "candidate": "Shop.Data",
           "weight": 1
         }
       ],
       "internal": {
-        "code": 2,
-        "data": 5,
+        "code": 5,
+        "data": 0,
         "history": 0,
-        "total": 7
+        "total": 5
       },
       "external": {
-        "code": 1,
-        "data": 1,
+        "code": 12,
+        "data": 0,
         "history": 0,
-        "total": 2
+        "total": 12
       },
       "members": [
+        {
+          "id": "n_d1a47a6acbedb2e0",
+          "name": "Program",
+          "kind": "class",
+          "namespace": "<global>",
+          "project": "Shop.Web"
+        },
         {
           "id": "n_30387d42ebce1953",
           "name": "IInventoryService",
@@ -375,11 +441,11 @@
           "project": "Shop.Inventory"
         },
         {
-          "id": "n_f8b77ad59aef0a54",
-          "name": "InventoryService",
+          "id": "n_1a4d8acd7fd40082",
+          "name": "Repository<T>",
           "kind": "class",
-          "namespace": "Shop.Inventory",
-          "project": "Shop.Inventory"
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
         },
         {
           "id": "n_abc3a73a0d02ca00",
@@ -415,7 +481,7 @@
       "dependsOn": [],
       "usedBy": [
         {
-          "candidate": "Shop.Orders",
+          "candidate": "Shop.Orders + Shop.Shared",
           "weight": 1
         }
       ],
@@ -454,63 +520,6 @@
           "project": "Shop.Payments"
         }
       ]
-    },
-    {
-      "id": "b_1f2c7001faf6cb42",
-      "name": "Shop.Shared",
-      "confidence": "low",
-      "cohesion": 0.4286,
-      "types": 2,
-      "core": [
-        "ITransaction",
-        "IUnitOfWork"
-      ],
-      "projects": [
-        "Shop.Shared"
-      ],
-      "namespaces": [
-        {
-          "namespace": "Shop.Shared",
-          "types": 2
-        }
-      ],
-      "tables": [],
-      "sharedTables": [],
-      "dependsOn": [],
-      "usedBy": [
-        {
-          "candidate": "Shop.Orders",
-          "weight": 4
-        }
-      ],
-      "internal": {
-        "code": 3,
-        "data": 0,
-        "history": 0,
-        "total": 3
-      },
-      "external": {
-        "code": 4,
-        "data": 0,
-        "history": 0,
-        "total": 4
-      },
-      "members": [
-        {
-          "id": "n_092324bc1ef625af",
-          "name": "ITransaction",
-          "kind": "interface",
-          "namespace": "Shop.Shared",
-          "project": "Shop.Shared"
-        },
-        {
-          "id": "n_76d5bf560b0241bd",
-          "name": "IUnitOfWork",
-          "kind": "interface",
-          "namespace": "Shop.Shared",
-          "project": "Shop.Shared"
-        }
-      ]
     }
   ],
   "unclustered": [
@@ -520,27 +529,66 @@
       "kind": "class",
       "namespace": "Shop.Orders.Infrastructure",
       "project": "Shop.Orders"
-    },
-    {
-      "id": "n_e283488b0bf2ad61",
-      "name": "PaymentLedger",
-      "kind": "class",
-      "namespace": "Shop.Payments",
-      "project": "Shop.Payments"
     }
   ],
   "namespaceSplits": [
+    {
+      "namespace": "Shop.Data",
+      "types": 4,
+      "candidates": [
+        {
+          "candidate": "Shop.Data",
+          "types": 3
+        },
+        {
+          "candidate": "Shop.Orders + Shop.Shared",
+          "types": 1
+        }
+      ]
+    },
+    {
+      "namespace": "Shop.Inventory",
+      "types": 2,
+      "candidates": [
+        {
+          "candidate": "Shop.Data",
+          "types": 1
+        },
+        {
+          "candidate": "Shop.Inventory + Shop.Shared",
+          "types": 1
+        }
+      ]
+    },
+    {
+      "namespace": "Shop.Payments",
+      "types": 4,
+      "candidates": [
+        {
+          "candidate": "Shop.Payments",
+          "types": 3
+        },
+        {
+          "candidate": "Shop.Orders + Shop.Shared",
+          "types": 1
+        }
+      ]
+    },
     {
       "namespace": "Shop.Shared",
       "types": 5,
       "candidates": [
         {
           "candidate": "Shop.Customers + Shop.Shared",
-          "types": 3
+          "types": 2
         },
         {
-          "candidate": "Shop.Shared",
+          "candidate": "Shop.Orders + Shop.Shared",
           "types": 2
+        },
+        {
+          "candidate": "Shop.Inventory + Shop.Shared",
+          "types": 1
         }
       ]
     }
@@ -548,10 +596,10 @@
   "sharedTables": [
     {
       "table": "Products",
-      "owner": "Shop.Inventory",
+      "owner": "Shop.Data",
       "candidates": [
-        "Shop.Inventory",
-        "Shop.Orders"
+        "Shop.Data",
+        "Shop.Orders + Shop.Shared"
       ]
     }
   ],
@@ -559,23 +607,19 @@
     {
       "label": "coarser",
       "resolution": 0.5,
-      "modularity": 0.682,
+      "modularity": 0.6609,
       "candidates": [
         {
-          "name": "Shop.Customers + Shop.Shared",
-          "types": 8
+          "name": "Shop.Orders + Shop.Shared",
+          "types": 12
         },
         {
-          "name": "Shop.Orders + Shop.Shared",
-          "types": 7
+          "name": "Shop.Customers + Shop.Shared",
+          "types": 6
         },
         {
           "name": "Shop.Data",
-          "types": 3
-        },
-        {
-          "name": "Shop.Inventory",
-          "types": 3
+          "types": 4
         },
         {
           "name": "Shop.Payments",
@@ -586,22 +630,18 @@
     {
       "label": "finer",
       "resolution": 2,
-      "modularity": 0.252,
+      "modularity": 0.1492,
       "candidates": [
         {
-          "name": "Shop.Customers",
-          "types": 4
-        },
-        {
-          "name": "Shop.Data",
-          "types": 4
-        },
-        {
-          "name": "Shop.Inventory + Shop.Shared",
-          "types": 4
+          "name": "Shop.Customers + Shop.Shared",
+          "types": 6
         },
         {
           "name": "Shop.Orders",
+          "types": 5
+        },
+        {
+          "name": "Shop.Data",
           "types": 4
         },
         {
@@ -609,7 +649,11 @@
           "types": 3
         },
         {
-          "name": "Shop.Broken + Shop.Shared",
+          "name": "<global>",
+          "types": 2
+        },
+        {
+          "name": "Shop.Inventory + Shop.Web",
           "types": 2
         },
         {

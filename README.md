@@ -6,9 +6,24 @@ Every edge points at the file and span that proves it. Every finding says how co
 
 **[Live demo](https://thesoftwaremasons.github.io/seamline/)**: the dashboard with Seamline's analysis of [Microsoft eShop](https://github.com/dotnet/eShop) (28 projects, safe mode), rebuilt on every push to `main`.
 
-![Extraction impact of Ordering.Infrastructure in eShop](docs/images/eshop-extraction.png)
+![The dashboard on the sample application: graph, an N+1 query, a table only seen at runtime, candidate boundaries, extraction impact and the migration plan](docs/images/demo.gif)
 
 > Status: early development. The CLI, graph format and rules will change before 1.0.
+
+## What it answers
+
+| Question | Where |
+|---|---|
+| What depends on what, and where are the cycles? | [Quick start](#quick-start), [Rules](#rules) |
+| Where would we cut this monolith? | [Candidate boundaries](#candidate-boundaries) |
+| What breaks if this module becomes a service? | [Extraction impact](#extraction-impact), [Distributed impact](#distributed-impact) |
+| How ready is it, and in what order should we move? | [Readiness and migration plan](#readiness-and-migration-plan) |
+| What does production do that the code does not show? | [Runtime evidence](#runtime-evidence) |
+| Are the architecture rules still holding? | [Architecture policies](#architecture-policies) |
+| How did the architecture change since last month? | [Architectural drift](#architectural-drift) |
+| Can my coding agent ask these questions? | [Use it from an AI agent (MCP)](#use-it-from-an-ai-agent-mcp) |
+
+Seamline reads code and never runs it unless you pass `--trust`. See [Safe mode and `--trust`](#safe-mode-and---trust).
 
 ## Quick start
 
@@ -293,6 +308,19 @@ Violations are findings like any other: they have stable ids, count towards `--f
   with:
     sarif_file: seamline.sarif
 ```
+
+### Architectural drift
+
+Every analysis keeps its snapshot, so you can see how the architecture moved between two of them:
+
+```bash
+seamline diff .                                   # latest snapshot against the one before it
+seamline diff . --base s_1234 --head s_5678       # two snapshots by id or folder
+seamline diff . --format markdown > drift.md      # ready for a pull request comment
+seamline history .                                # every snapshot with its size, cycles and findings
+```
+
+The diff lists project and namespace dependencies added or removed, tables a project started reading or writing, cycles and findings introduced or resolved, coupling that changed and elements added or removed. It says so when the two analyses are not comparable, for example safe mode against trusted mode. Add `--fail-on-drift` to exit with code 1 when the head adds a project or namespace dependency, table access, a cycle or a finding, so a pull request that quietly couples two modules fails until someone looks at it.
 
 ## Use it from an AI agent (MCP)
 
