@@ -6818,6 +6818,23 @@
       "subject": "r_2d44a96184f2e4e1"
     },
     {
+      "id": "e_37411daaafaff0e4",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Inventory/Shop.Inventory.csproj",
+        "startLine": 4,
+        "startColumn": 1,
+        "endLine": 4,
+        "endColumn": 1
+      },
+      "subject": "r_2d44a96184f2e4e1"
+    },
+    {
       "id": "e_37df81d419e521b7",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",

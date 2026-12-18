@@ -14,9 +14,11 @@ internal static class AnalyzeCommand
     public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool history, double resolution, bool json, bool noColor, CancellationToken cancellationToken)
     {
         NetworkAssumptions assumptions;
+        ReadinessWeights readiness;
         try
         {
             assumptions = NetworkAssumptions.Parse(assume);
+            readiness = ReadinessWeights.Parse(weights);
         }
         catch (ArgumentException ex)
         {
@@ -57,7 +59,7 @@ internal static class AnalyzeCommand
                     }
 
                     report($"Assessing extraction of {selector}");
-                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
+                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions, readiness));
                 }
 
                 var changes = default(ChangeHistory);

@@ -536,5 +536,209 @@
       "Loops that poll until cancellation or a timer tick, as in hosted services, are treated as schedules, not as loops.",
       "Availability is relative to today: the monolith's own availability is left out, and failures are assumed independent with no retries."
     ]
+  },
+  "plan": {
+    "module": "Shop.Inventory",
+    "readiness": {
+      "score": 49,
+      "band": "not_ready",
+      "factors": [
+        {
+          "key": "coupling",
+          "name": "Code coupling",
+          "score": 0.06,
+          "weight": 3,
+          "detail": "1 dependency stays inside the module and 15 cross its boundary (6% internal).",
+          "findings": []
+        },
+        {
+          "key": "data",
+          "name": "Data ownership",
+          "score": 0.75,
+          "weight": 3,
+          "detail": "1 of 2 tables moves with the module; 1 shared, 0 of them written from both sides.",
+          "findings": [
+            "f_95082fe2a8fd085a"
+          ]
+        },
+        {
+          "key": "transactions",
+          "name": "Transaction independence",
+          "score": 0.33,
+          "weight": 2,
+          "detail": "2 local transactions would span both services.",
+          "findings": [
+            "f_8e3c464ad1eed4f6",
+            "f_df63519c1c6cb27c"
+          ]
+        },
+        {
+          "key": "runtime",
+          "name": "Runtime communication",
+          "score": 0.67,
+          "weight": 2,
+          "detail": "Worst added latency 20 ms against a 100 ms budget, worst path availability 99.85% against 99.9%, and 1 boundary call inside loops.",
+          "findings": [
+            "f_42cf9ada31d4a783",
+            "f_6adc9a43f136da7a",
+            "f_d932c8896936e85e"
+          ]
+        },
+        {
+          "key": "tests",
+          "name": "Test coverage evidence",
+          "weight": 1,
+          "detail": "No test projects were analysed, so test coverage is not scored.",
+          "findings": []
+        },
+        {
+          "key": "deployment",
+          "name": "Deployment independence",
+          "score": 1,
+          "weight": 1,
+          "detail": "The module is a project of its own.",
+          "findings": []
+        }
+      ],
+      "blockers": [
+        "OrderService.Checkout opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)",
+        "OrderService.CheckoutAndNotify opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and nothing (stays)"
+      ],
+      "weights": {
+        "coupling": 3,
+        "data": 3,
+        "deployment": 1,
+        "runtime": 2,
+        "tests": 1,
+        "transactions": 2
+      },
+      "assumptions": [
+        "Scores are heuristics from static evidence, not a guarantee. Change the weights with --readiness-weight.",
+        "Infrastructure, configuration and operational maturity are not visible in code and are not scored."
+      ]
+    },
+    "steps": [
+      {
+        "order": 1,
+        "phase": "prepare",
+        "title": "Put an interface in front of Shop.Inventory",
+        "pattern": "Branch by abstraction",
+        "why": "4 call edges reach into Shop.Inventory through 1 type. They become the service's API, so they need a deliberate shape first.",
+        "tasks": [
+          "Define the public contract for IInventoryService, using data transfer objects instead of entities.",
+          "Route every caller through the interface, still with the in-process implementation behind it.",
+          "Add contract tests that the remote implementation will have to pass later."
+        ],
+        "effort": "S",
+        "rollback": "Callers still use the in-process implementation, so revert by inlining it.",
+        "observability": "Count calls per operation on the interface to learn the future service's traffic.",
+        "findings": []
+      },
+      {
+        "order": 2,
+        "phase": "prepare",
+        "title": "Replace chatty calls with batch operations",
+        "pattern": "Batch API",
+        "why": "1 boundary call runs inside loops and would each become a network round trip per item.",
+        "tasks": [
+          "OrderService.PlaceAsync calls IInventoryService.Reserve inside a foreach loop (src/Shop.Orders/Application/OrderService.cs:26:23): Add a batch operation to Shop.Inventory that takes the whole collection, or move the loop behind the boundary."
+        ],
+        "effort": "S",
+        "rollback": "Keep the single-item operation until all callers use the batch one.",
+        "observability": "Measure items per call on the batch operations.",
+        "findings": [
+          "f_d932c8896936e85e"
+        ]
+      },
+      {
+        "order": 3,
+        "phase": "separate data",
+        "title": "Give Products a single owner",
+        "pattern": "Expand and contract",
+        "why": "Shop.Inventory uses Products (writes from InventoryService.Discontinue), and so does the rest of the system (reads from OrderService.Quote)",
+        "tasks": [
+          "Add a query on the owner, or publish change events and build a read model, for the side that only reads Products.",
+          "Expand: ship the new API or events while the old direct access still works.",
+          "Migrate the non-owning side to the new path, one caller at a time.",
+          "Contract: remove the non-owner's direct access to Products, then move the table to the owner's database or schema."
+        ],
+        "effort": "M",
+        "rollback": "Until the contract step, the old direct access still works; switch callers back.",
+        "observability": "Compare row counts or checksums of Products and the read model while both exist.",
+        "findings": [
+          "f_95082fe2a8fd085a"
+        ]
+      },
+      {
+        "order": 4,
+        "phase": "separate data",
+        "title": "Redesign transactions that span the boundary",
+        "pattern": "Saga with transactional outbox",
+        "why": "2 local transactions would be split between two services.",
+        "tasks": [
+          "OrderService.Checkout opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)",
+          "OrderService.CheckoutAndNotify opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and nothing (stays)",
+          "Model each as a saga: a local transaction per service, an outbox for the messages between them, and a compensating action for every step that can fail after another has committed.",
+          "Make every message handler idempotent."
+        ],
+        "effort": "M",
+        "rollback": "Keep the local transaction behind a feature flag until the saga has run cleanly in production.",
+        "observability": "Track saga duration, compensations and stuck sagas; alert on outbox age.",
+        "findings": [
+          "f_8e3c464ad1eed4f6",
+          "f_df63519c1c6cb27c"
+        ]
+      },
+      {
+        "order": 5,
+        "phase": "extract",
+        "title": "Run Shop.Inventory as a service behind the interface",
+        "pattern": "Strangler Fig",
+        "why": "Calls can move one at a time, and each can move back, so the monolith keeps working throughout.",
+        "tasks": [
+          "Deploy Shop.Inventory as its own service with an HTTP or gRPC implementation of the interface.",
+          "Route callers to it behind a feature flag, read-only operations first, one caller at a time.",
+          "Run old and new paths in parallel on read operations and compare results before moving writes.",
+          "Give every remote call a timeout below the 100 ms latency budget, retries only for idempotent operations, and a circuit breaker.",
+          "POST /orders/{id:guid}/place would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request: Cut the number of synchronous calls on this path, add a fallback or cache for when the service is down, or make the interaction asynchronous.",
+          "If Shop.Inventory is down, 4 of 12 entry points outside it (33.3%) fail, because they call it synchronously: POST /orders/{id:guid}/place, OrderService.Checkout, OrderService.CheckoutAndNotify, StockSyncWorker.ExecuteAsync: Give the callers a fallback or cached answer, or replace the synchronous calls into Shop.Inventory with events where the caller does not need the answer straight away."
+        ],
+        "effort": "S",
+        "rollback": "Turn the feature flag off; traffic returns to the in-process implementation.",
+        "observability": "Trace every remote call (OpenTelemetry), and watch latency per operation, error rate and the share of traffic on the new path.",
+        "findings": [
+          "f_42cf9ada31d4a783",
+          "f_6adc9a43f136da7a"
+        ]
+      },
+      {
+        "order": 6,
+        "phase": "cut over",
+        "title": "Remove the in-process path",
+        "pattern": "Decommission",
+        "why": "Once all traffic uses the service, the old path is dead code that hides new direct dependencies.",
+        "tasks": [
+          "Delete the in-process implementation and the project references to Shop.Inventory.",
+          "Add a seamline check to CI so no new direct dependency on Shop.Inventory can be merged."
+        ],
+        "effort": "S",
+        "rollback": "Redeploy the previous release; the flag-based path still exists there.",
+        "observability": "Confirm no traffic reached the old path for a full business cycle before deleting it.",
+        "findings": []
+      }
+    ],
+    "testing": [
+      "Check that characterisation tests cover the public behaviour of Shop.Inventory before moving anything; no test projects were analysed.",
+      "Contract tests on the interface, run against both the in-process and the remote implementation.",
+      "Failure-injection tests for each saga: kill each participant between steps and check that compensations restore consistency.",
+      "Load tests on the entry points with the most remote calls, with realistic collection sizes and network latency."
+    ],
+    "risks": [
+      "OrderService.Checkout opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and table Orders, PaymentLedger.Record, Repository.Add (stays)",
+      "OrderService.CheckoutAndNotify opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and nothing (stays)",
+      "POST /orders/{id:guid}/place would succeed 99.85% of the time, below the 99.9% target. It depends synchronously on Shop.Inventory and makes 10 remote calls per request",
+      "If Shop.Inventory is down, 4 of 12 entry points outside it (33.3%) fail, because they call it synchronously: POST /orders/{id:guid}/place, OrderService.Checkout, OrderService.CheckoutAndNotify, StockSyncWorker.ExecuteAsync"
+    ],
+    "caveat": "This plan is generated from static evidence and configurable heuristics. It does not change code, and every step needs review by the people who own the module."
   }
 }
