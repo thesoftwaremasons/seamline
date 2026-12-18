@@ -158,6 +158,82 @@
       "remediation": "Load the stock_items rows for the whole collection in one query before the loop, for example with Where(x => ids.Contains(x.Id))."
     },
     {
+      "id": "f_2c5345db997117f8",
+      "ruleId": "SL-COV-002",
+      "title": "54% of references in Shop.Inventory are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_4859c09ecdc38304"
+        ],
+        "edges": [
+          "r_01596a8e08ae2292",
+          "r_0c3b048ef8cd7985",
+          "r_27dd4bef8af6f4e4",
+          "r_8fc2a9bf7217719d",
+          "r_9fc9472c91424891",
+          "r_ecb3b3a75d1b5bc5",
+          "r_f73ecaad8912ba13"
+        ]
+      },
+      "evidence": [
+        "e_1fd81d427dcd94c3",
+        "e_4d50e27f6835c0fe",
+        "e_53b3abcc2beb41c2",
+        "e_9e4f89d08955eabe",
+        "e_a3a8bd0b20c92bb0",
+        "e_acb5af5db446ace8",
+        "e_d3e2f85f782df33c"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "7 of 13 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 13,
+        "unresolvedRatio": 0.5385
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_6f524e38639e984a",
+      "ruleId": "SL-COV-002",
+      "title": "50% of references in Shop.Data are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_e9211788b6a507d0"
+        ],
+        "edges": [
+          "r_174eb09437808aa0",
+          "r_234af02e00398564",
+          "r_b7e7c266800f9a0b",
+          "r_c6419319ae2c90e3"
+        ]
+      },
+      "evidence": [
+        "e_17e292479647e54a",
+        "e_1c04ebd7794a07e9",
+        "e_292851ecfb1b78c1",
+        "e_67a8a6e965c81389",
+        "e_b7f96c120fcc70c7",
+        "e_fbd93f76ce609664"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "6 of 12 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 12,
+        "unresolvedRatio": 0.5
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
       "id": "f_afd2d61df0cb75d6",
       "ruleId": "SL-COV-002",
       "title": "60% of references in Shop.Broken are unresolved",

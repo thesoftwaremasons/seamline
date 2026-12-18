@@ -245,12 +245,67 @@ export interface DistributedImpact {
   limitations: string[]
 }
 
+export interface BoundaryMember {
+  id: string
+  name: string
+  kind: NodeKind
+  namespace?: string
+  project?: string
+}
+
+export interface LinkWeights {
+  code: number
+  data: number
+  history: number
+  total: number
+}
+
+export interface CandidateBoundary {
+  id: string
+  name: string
+  confidence: string
+  cohesion: number
+  types: number
+  core: string[]
+  projects: string[]
+  namespaces: { namespace: string; types: number }[]
+  tables: string[]
+  sharedTables: string[]
+  dependsOn: { candidate: string; weight: number }[]
+  usedBy: { candidate: string; weight: number }[]
+  internal: LinkWeights
+  external: LinkWeights
+  members: BoundaryMember[]
+}
+
+export interface BoundaryReport {
+  snapshotId: string
+  resolution: number
+  modularity: number
+  inputs: {
+    types: number
+    tables: number
+    codeLinks: number
+    dataLinks: number
+    historyUsed: boolean
+    historyCommits: number
+    historyLinks: number
+  }
+  candidates: CandidateBoundary[]
+  unclustered: BoundaryMember[]
+  namespaceSplits: { namespace: string; types: number; candidates: { candidate: string; types: number }[] }[]
+  sharedTables: { table: string; owner?: string; candidates: string[] }[]
+  alternatives: { label: string; resolution: number; modularity: number; candidates: { name: string; types: number }[] }[]
+  caveat: string
+}
+
 export interface Snapshot {
   graph: GraphDocument
   findings: FindingsDocument
   coverage: Coverage
   metrics?: MetricsDocument
   extractions: ExtractionReport[]
+  boundaries?: BoundaryReport
   manifest?: SnapshotManifest
 }
 

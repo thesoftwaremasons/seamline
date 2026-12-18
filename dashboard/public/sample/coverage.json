@@ -12,21 +12,25 @@
     "generated": 8
   },
   "compilationErrors": 4,
+  "compilationErrors": 16,
   "references": {
-    "total": 63,
-    "resolved": 58,
-    "ambiguous": 0,
-    "unresolved": 5,
+    "total": 66,
+    "resolved": 44,
+    "ambiguous": 1,
+    "unresolved": 22,
     "unresolvedByReason": {
+      "ambiguous_overload": 1,
+      "compilation_error": 10,
       "dynamic_dispatch": 1,
-      "missing_reference": 3,
+      "missing_reference": 9,
       "reflection": 1
     },
-    "resolvedRatio": 0.9206349206349206
+    "resolvedRatio": 0.6666666666666666
   },
   "limitations": [
     "Safe mode: MSBuild was not evaluated, NuGet packages were referenced as metadata only, source generators did not run, and edges are capped at high confidence. Re-run with --trust for full analysis.",
     "1 NuGet packages were not in the local cache and were not referenced: Contoso.DoesNotExist 9.9.9. Use --fetch-packages to download them as metadata.",
+    "5 NuGet packages were not in the local cache and were not referenced: Contoso.DoesNotExist 9.9.9, Microsoft.EntityFrameworkCore 10.0.16. Use --fetch-packages to download them as metadata.",
     "Interface and virtual calls are linked to the declared member only.",
     "Calls into framework and package assemblies are counted but not stored as edges.",
     "Dependency injection registrations and reflection targets are not resolved."

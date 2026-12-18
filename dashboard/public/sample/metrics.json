@@ -31,7 +31,7 @@
       "id": "n_e9211788b6a507d0",
       "name": "Shop.Data",
       "kind": "project",
-      "afferentCoupling": 2,
+      "afferentCoupling": 1,
       "efferentCoupling": 0,
       "instability": 0,
       "abstractness": 0,
@@ -44,10 +44,10 @@
       "name": "Shop.Inventory",
       "kind": "project",
       "afferentCoupling": 2,
-      "efferentCoupling": 1,
-      "instability": 0.3333,
+      "efferentCoupling": 0,
+      "instability": 0,
       "abstractness": 0.5,
-      "distanceFromMainSequence": 0.1667,
+      "distanceFromMainSequence": 0.5,
       "types": 2,
       "abstractTypes": 1
     },
@@ -165,7 +165,7 @@
       "id": "n_efd54e4313c8b9ec",
       "name": "Shop.Data",
       "kind": "namespace",
-      "afferentCoupling": 2,
+      "afferentCoupling": 1,
       "efferentCoupling": 0,
       "instability": 0,
       "abstractness": 0,
@@ -178,10 +178,10 @@
       "name": "Shop.Inventory",
       "kind": "namespace",
       "afferentCoupling": 2,
-      "efferentCoupling": 1,
-      "instability": 0.3333,
+      "efferentCoupling": 0,
+      "instability": 0,
       "abstractness": 0.5,
-      "distanceFromMainSequence": 0.1667,
+      "distanceFromMainSequence": 0.5,
       "types": 2,
       "abstractTypes": 1
     },
@@ -292,7 +292,7 @@
     {
       "id": "n_b617140366e2256f",
       "name": "Product",
-      "fanIn": 3,
+      "fanIn": 1,
       "fanOut": 0
     },
     {
@@ -304,7 +304,7 @@
     {
       "id": "n_345d8706515ca4ec",
       "name": "StockItem",
-      "fanIn": 2,
+      "fanIn": 1,
       "fanOut": 0
     },
     {
@@ -317,7 +317,7 @@
       "id": "n_f8b77ad59aef0a54",
       "name": "InventoryService",
       "fanIn": 0,
-      "fanOut": 3
+      "fanOut": 1
     },
     {
       "id": "n_e9910c1ccf6e1578",
@@ -329,7 +329,7 @@
       "id": "n_3e10d9bff2165ad0",
       "name": "OrderService",
       "fanIn": 1,
-      "fanOut": 10
+      "fanOut": 9
     },
     {
       "id": "n_cb44a8c8af16eb19",

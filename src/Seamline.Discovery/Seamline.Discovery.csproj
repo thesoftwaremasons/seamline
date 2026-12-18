@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Seamline.Graph\Seamline.Graph.csproj" />
+  </ItemGroup>
+</Project>

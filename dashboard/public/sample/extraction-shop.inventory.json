@@ -1,6 +1,6 @@
 {
-  "schema": "urn:seamline:schema:extraction:0.3.0",
-  "schemaVersion": "0.3.0",
+  "schema": "urn:seamline:schema:extraction:0.2.0",
+  "schemaVersion": "0.2.0",
   "snapshotId": "s_764df8653df7de32",
   "module": "Shop.Inventory",
   "matchedBy": "project",

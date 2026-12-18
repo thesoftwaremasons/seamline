@@ -53,6 +53,24 @@ In a terminal it looks like this, with an extraction report from `--extract Shop
 
 The output is coloured and shows a spinner while it works. Output is plain when redirected, with `--no-color`, or when `NO_COLOR` is set. `--format json` prints only JSON.
 
+## Candidate boundaries
+
+Before you decide what to extract, ask Seamline where the seams are. Every `analyze` run clusters the solution's types into candidate modules with the Louvain community detection algorithm, using three kinds of evidence:
+
+- **Code**: references, calls, inheritance and interface implementations between types, weighted by the number of call sites.
+- **Data**: which types read and write which EF Core tables. Tables are clustered too, so each table lands with the code that uses it most.
+- **History** (with `--history`): files that changed in the same commits. Seamline runs `git log` read-only on the solution folder, ignores commits that touch more than 40 files, and only counts pairs that changed together at least twice.
+
+```bash
+seamline analyze MySolution.sln --history
+```
+
+For each candidate it reports its cohesion (the share of its links that stay inside it), its core types, the namespaces and projects it spans, the tables it owns, the tables it shares with other candidates, and which candidates it depends on. It also lists namespaces that are split across candidates, which are often the first refactoring a migration needs, and a coarser and a finer alternative partition. `--resolution` sets the granularity: lower values give fewer, larger candidates.
+
+![Candidate boundaries for the sample application in the dashboard](docs/images/boundaries.png)
+
+The result is the same for the same input. Candidates are technical boundaries to start a conversation with domain experts, not validated bounded contexts; Louvain can also join loosely related types when nothing else pulls them apart.
+
 ## Extraction impact
 
 Before you carve a module out of a monolith, ask Seamline what will break:
@@ -157,7 +175,7 @@ The plan turns the findings into ordered steps in four phases: prepare inside th
 
 ## Dashboard
 
-A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, and the extraction reports.
+A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, candidate boundaries drawn over the type graph, and the extraction reports.
 
 ![Seamline dashboard showing the Shop.Inventory extraction report](docs/images/dashboard.png)
 
@@ -221,6 +239,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
 | `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
+| `get_candidate_boundaries` | Candidate modules from clustering code, data and change history, with cohesion, shared tables and split namespaces |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
 | `list_snapshots` | Snapshots available, newest first |
 
@@ -249,6 +268,8 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `findings.json` | Cycles, coverage problems and dynamic calls, each with severity, confidence and evidence |
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
 | `extraction-<module>.json` | The extraction impact report, readiness and migration plan for each `--extract` module |
+| `extraction-<module>.json` | The extraction impact report for each `--extract` module |
+| `boundaries.json` | Candidate boundaries, split namespaces, shared tables and alternative partitions |
 | `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
 
@@ -287,6 +308,10 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Migration` | Extraction impact analysis, readiness scoring and migration planning for a proposed service boundary |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
 | `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `dashboard` and `mcp` |
+| `Seamline.Discovery` | Candidate boundaries: Louvain clustering over code, data and git change coupling |
+| `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Mcp` | Read-only MCP server over saved snapshots |
+| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

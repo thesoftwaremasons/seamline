@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
+import BoundariesView from './components/BoundariesView.vue'
 import CoverageSummary from './components/CoverageSummary.vue'
 import ExtractionView from './components/ExtractionView.vue'
 import FindingDetail from './components/FindingDetail.vue'
 import FindingsList from './components/FindingsList.vue'
 import GraphView from './components/GraphView.vue'
 import MetricsView from './components/MetricsView.vue'
+import { candidateOf, candidateOrder } from './model/boundaries'
 import { GraphIndex, levelFor, type Level } from './model/graph'
 import { loadFromFiles, loadFromUrl, picked, servedSnapshot } from './model/snapshot'
 import type { Evidence, Finding, Snapshot } from './model/types'
@@ -15,10 +17,14 @@ const index = computed(() => (snapshot.value ? new GraphIndex(snapshot.value.gra
 const evidence = computed(() => new Map<string, Evidence>(snapshot.value?.graph.evidence.map((e) => [e.id, e]) ?? []))
 const error = ref<string | null>(null)
 const level = ref<Level>('namespace')
-const tab = ref<'findings' | 'metrics' | 'extraction'>('findings')
+const tab = ref<'findings' | 'metrics' | 'extraction' | 'boundaries'>('findings')
 const selectedFinding = ref<string | null>(null)
 const selectedModule = ref<string | null>(null)
 const selectedNode = ref<string | null>(null)
+const selectedCandidate = ref<string | null>(null)
+const showBoundaries = computed(() => tab.value === 'boundaries' && !!snapshot.value?.boundaries)
+const groups = computed(() => (showBoundaries.value ? candidateOf(snapshot.value!.boundaries!) : null))
+const groupOrder = computed(() => (showBoundaries.value ? candidateOrder(snapshot.value!.boundaries!) : null))
 
 const allFindings = computed<Finding[]>(() => [
   ...(snapshot.value?.findings.findings ?? []),
@@ -47,6 +53,12 @@ const highlight = computed(() => {
         nodes.add(source)
         nodes.add(target)
       }
+    }
+  } else if (showBoundaries.value && selectedCandidate.value) {
+    const members = snapshot.value!.boundaries!.candidates.find((c) => c.name === selectedCandidate.value)?.members ?? []
+    for (const m of members) nodes.add(m.id)
+    for (const edge of idx.derive(level.value)) {
+      if (nodes.has(edge.source) && nodes.has(edge.target)) pairs.add(`${edge.source}>${edge.target}`)
     }
   } else if (selectedNode.value) {
     nodes.add(selectedNode.value)
@@ -97,6 +109,17 @@ function selectFinding(id: string) {
   if (f && selectedFinding.value) level.value = levelFor(f.ruleId)
 }
 
+function selectCandidate(name: string) {
+  selectedCandidate.value = selectedCandidate.value === name ? null : name
+  selectedFinding.value = null
+  selectedNode.value = null
+}
+
+function openBoundaries() {
+  tab.value = 'boundaries'
+  level.value = 'type'
+}
+
 function selectNode(id: string | null) {
   selectedNode.value = id
   selectedFinding.value = null
@@ -106,6 +129,8 @@ function show(loaded: Snapshot) {
   snapshot.value = loaded
   selectedFinding.value = null
   selectedNode.value = null
+  selectedCandidate.value = null
+  if (tab.value === 'boundaries' && !loaded.boundaries) tab.value = 'findings'
   selectedModule.value = loaded.extractions[0]?.module ?? null
   error.value = null
 }
@@ -170,7 +195,8 @@ onMounted(async () => {
           <div class="toolbar">
             <span class="muted">Level</span>
             <button v-for="l in (['project', 'namespace', 'type'] as Level[])" :key="l" :aria-pressed="level === l" @click="level = l">{{ l }}</button>
-            <span class="legend muted">Color is the project. Diamonds are interfaces. Red dashed edges belong to the selected finding.</span>
+            <span v-if="groups && level === 'type'" class="legend muted">Color is the candidate boundary. Diamonds are interfaces.</span>
+            <span v-else class="legend muted">Color is the project. Diamonds are interfaces. Red dashed edges belong to the selected finding.</span>
           </div>
           <GraphView
             :index="index"
@@ -178,6 +204,8 @@ onMounted(async () => {
             :highlight-nodes="highlight.nodes"
             :highlight-pairs="highlight.pairs"
             :module-nodes="moduleNodes"
+            :groups="groups"
+            :group-order="groupOrder"
             @select="selectNode"
           />
         </section>
@@ -201,6 +229,7 @@ onMounted(async () => {
         <nav class="tabs">
           <button :aria-pressed="tab === 'findings'" @click="tab = 'findings'">Findings ({{ snapshot.findings.findings.length }})</button>
           <button v-if="snapshot.metrics" :aria-pressed="tab === 'metrics'" @click="tab = 'metrics'">Coupling metrics</button>
+          <button v-if="snapshot.boundaries" :aria-pressed="tab === 'boundaries'" @click="openBoundaries">Candidate boundaries ({{ snapshot.boundaries.candidates.length }})</button>
           <button
             v-for="e in snapshot.extractions"
             :key="e.module"
@@ -212,6 +241,7 @@ onMounted(async () => {
         </nav>
         <FindingsList v-if="tab === 'findings'" :findings="snapshot.findings.findings" :selected="selectedFinding" @select="selectFinding" />
         <MetricsView v-else-if="tab === 'metrics' && snapshot.metrics" :metrics="snapshot.metrics" />
+        <BoundariesView v-else-if="tab === 'boundaries' && snapshot.boundaries" :report="snapshot.boundaries" :selected="selectedCandidate" @select="selectCandidate" />
         <ExtractionView v-else-if="tab === 'extraction' && extraction" :report="extraction" :selected="selectedFinding" @select="selectFinding" />
       </section>
     </template>

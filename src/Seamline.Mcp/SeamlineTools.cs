@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
+using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Model;
@@ -303,37 +304,62 @@ public sealed class SeamlineTools(SnapshotStore store)
         });
     }
 
-    [McpServerTool(Name = "plan_migration", Title = "Plan a migration", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Scores how ready a project or namespace is to become its own service (code coupling, data ownership, transaction independence, runtime communication, test evidence, deployment independence) and proposes an incremental plan: preparation in the monolith, data separation, Strangler Fig extraction and cut-over, each step with its pattern, tasks, effort, rollback and observability. Without module, ranks every project that is not a host or a test project into a proposed extraction order. Uses default network assumptions; use assess_extraction to vary them.")]
-    public string PlanMigration(
-        [Description("Project name or namespace prefix to plan. Omit to rank all projects.")] string? module = null,
-        [Description("Readiness weights as key=value, for example coupling=5. Keys: coupling, data, transactions, runtime, tests, deployment.")] string[]? weights = null,
+    [McpServerTool(Name = "get_candidate_boundaries", Title = "Candidate module boundaries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Suggests candidate module or service boundaries by clustering types (Louvain) on code dependencies, shared tables and, when the snapshot was analysed with --history, files that change together in git. For each candidate: cohesion, core types, namespaces, tables it owns or shares, and which candidates it depends on. Also lists namespaces split across candidates and coarser or finer alternatives. Pass candidate to list its member types. These are technical boundaries to discuss, not validated bounded contexts.")]
+    public string GetCandidateBoundaries(
+        [Description("Name of one candidate to describe in full, including its member types.")] string? candidate = null,
+        [Description("Granularity; lower gives fewer, larger candidates. When set, boundaries are recomputed from the graph without git history.")] double? resolution = null,
         [Description(SnapshotParameter)] string? snapshot = null)
     {
         var s = Load(snapshot);
-        ReadinessWeights readiness;
-        try
+        var stored = Path.Combine(s.Directory, "boundaries.json");
+        BoundaryReport report;
+        if (resolution is null && File.Exists(stored))
         {
-            readiness = ReadinessWeights.Parse(weights ?? []);
+            using var stream = File.OpenRead(stored);
+            report = JsonSerializer.Deserialize<BoundaryReport>(stream, SeamlineJson.Options)
+                ?? throw new McpException("boundaries.json is empty.");
         }
-        catch (ArgumentException ex)
+        else
         {
-            throw new McpException(ex.Message);
+            var value = resolution ?? 1.0;
+            if (value is <= 0 or > 10)
+            {
+                throw new McpException("resolution must be greater than 0 and at most 10.");
+            }
+
+            report = BoundaryDiscovery.Discover(s.Graph, s.Manifest.SnapshotId, options: new DiscoveryOptions(value));
         }
 
-        if (module is not null)
+        if (candidate is not null)
         {
-            var boundary = ModuleBoundary.Resolve(s.Graph, module)
-                ?? throw new McpException($"No project or namespace named '{module}'. Use find_nodes with kind project or namespace.");
-            return Serialize(ExtractionImpactAnalyzer.Analyze(s.Graph, boundary, s.Manifest.SnapshotId, weights: readiness).Plan!);
+            return Serialize(report.Candidates.FirstOrDefault(c => string.Equals(c.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                ?? throw new McpException($"No candidate named '{candidate}'. Candidates: {string.Join(", ", report.Candidates.Select(c => c.Name))}."));
         }
 
-        var boundaries = MigrationCandidates.Projects(s.Graph).Select(p => ModuleBoundary.Resolve(s.Graph, p)!).ToList();
-        var plans = boundaries.Select(b => ExtractionImpactAnalyzer.Analyze(s.Graph, b, s.Manifest.SnapshotId, weights: readiness).Plan!).ToList();
         return Serialize(new
         {
-            Ranking = MigrationPlanner.Rank(plans, boundaries.ToDictionary(b => b.Name, b => b.MatchedBy, StringComparer.Ordinal)),
-            Note = "Ordered by blockers, then readiness score. Call again with module for the full plan.",
+            report.Resolution,
+            report.Modularity,
+            report.Inputs,
+            Candidates = report.Candidates.Select(c => new
+            {
+                c.Name,
+                c.Types,
+                c.Cohesion,
+                c.Confidence,
+                c.Core,
+                c.Namespaces,
+                c.Tables,
+                c.SharedTables,
+                c.DependsOn,
+                c.UsedBy,
+            }),
+            Unclustered = report.Unclustered.Select(m => m.Name),
+            report.NamespaceSplits,
+            report.SharedTables,
+            report.Alternatives,
+            report.Caveat,
         });
     }
 
