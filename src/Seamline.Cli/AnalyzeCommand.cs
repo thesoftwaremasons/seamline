@@ -5,6 +5,7 @@ using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
+using Seamline.Runtime;
 using Spectre.Console;
 
 namespace Seamline.Cli;
@@ -20,7 +21,7 @@ internal static class AnalyzeCommand
             assumptions = NetworkAssumptions.Parse(assume);
             readiness = ReadinessWeights.Parse(weights);
         }
-        catch (ArgumentException ex)
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             await Console.Error.WriteLineAsync(ex.Message).ConfigureAwait(false);
             return ExitCodes.UsageError;
@@ -50,6 +51,13 @@ internal static class AnalyzeCommand
                 result = await DotNetAnalyzer.AnalyzeAsync(input, mode, cancellationToken, fetchPackages).ConfigureAwait(false);
                 report("Evaluating rules");
                 findings = FindingsDocument.Evaluate(result.Graph, result.Coverage);
+                if (traces.Count > 0)
+                {
+                    report($"Comparing {spans.Count:N0} spans with the graph");
+                    runtime = RuntimeAnalyzer.Analyze(result.Graph, result.Snapshot.Id, spans, runtimeOptions);
+                    findings = findings.With(runtime.Findings);
+                }
+
                 foreach (var selector in extract)
                 {
                     if (ModuleBoundary.Resolve(result.Graph, selector) is not { } module)
@@ -113,6 +121,11 @@ internal static class AnalyzeCommand
                 ConsoleReport.Findings(console, findings, directory);
                 ConsoleReport.Boundaries(console, boundaries);
                 extractions.ForEach(e => ConsoleReport.Extraction(console, e));
+                if (runtime is not null)
+                {
+                    ConsoleReport.Runtime(console, runtime);
+                }
+
                 console.MarkupLine(Markup.Escape($"Open it in the dashboard: seamline dashboard \"{Path.GetDirectoryName(Path.GetDirectoryName(directory))}\""));
             }
 

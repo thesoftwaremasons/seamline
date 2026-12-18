@@ -9,6 +9,7 @@ using Seamline.Governance;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
+using Seamline.Runtime;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -380,6 +381,39 @@ public sealed class SeamlineTools(SnapshotStore store)
             })
             .OfType<ExtractionReport>()
             .SelectMany(r => r.Findings);
+
+    [McpServerTool(Name = "get_runtime_evidence", Title = "Runtime evidence from traces", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Returns what OpenTelemetry traces showed for this snapshot, when it was analyzed with --traces: services and the calls between them with p50 and p99 latency, method calls the static graph missed, tables seen at runtime, long synchronous call chains and the measured network round trip, which can be passed to assess_extraction as roundTripMs and roundTripP99Ms.")]
+    public string GetRuntimeEvidence(
+        [Description("Maximum number of rows in each list.")] int limit = 50,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        var path = Path.Combine(s.Directory, "runtime.json");
+        if (!File.Exists(path))
+        {
+            throw new McpException($"Snapshot {s.Manifest.SnapshotId} has no runtime evidence. Run 'seamline analyze --traces <otlp.json>' to add it.");
+        }
+
+        using var stream = File.OpenRead(path);
+        var report = JsonSerializer.Deserialize<RuntimeReport>(stream, SeamlineJson.Options)
+            ?? throw new McpException($"{path} is empty.");
+        var take = Clamp(limit);
+        return Serialize(new
+        {
+            report.Inputs,
+            report.Calibration,
+            Services = report.Services.Take(take),
+            ServiceCalls = report.ServiceCalls.Take(take),
+            report.MethodCallsObserved,
+            report.MethodCallsConfirmed,
+            MethodCallsNotInStaticGraph = report.MethodCallsNotInStaticGraph.Take(take),
+            Tables = report.Tables.Take(take),
+            Chains = report.Chains.Take(take),
+            Findings = report.Findings.Take(take).Select(f => new { f.Id, f.RuleId, f.Severity, f.Confidence, f.Title, f.Message, f.Remediation }),
+            report.Limitations,
+        });
+    }
 
     private Snapshot Load(string? snapshot)
     {
