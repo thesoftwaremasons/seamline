@@ -49,7 +49,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots", "plan_migration"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -127,6 +127,20 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var kinds = dependencies.RootElement.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("node").GetProperty("kind").GetString()).Distinct().ToList();
         Assert.DoesNotContain("method", kinds);
         Assert.Contains(dependencies.RootElement.GetProperty("dependencies").EnumerateArray(), d => d.GetProperty("node").GetProperty("name").GetString() == "Shop.Inventory");
+    }
+
+    [Fact]
+    public async Task Migration_plans_rank_projects_and_detail_one()
+    {
+        using var ranking = await CallAsync("plan_migration", []);
+        var modules = ranking.RootElement.GetProperty("ranking").EnumerateArray().Select(r => r.GetProperty("module").GetString()).ToList();
+        Assert.Contains("Shop.Inventory", modules);
+        Assert.DoesNotContain("Shop.Web", modules);
+
+        using var plan = await CallAsync("plan_migration", new() { ["module"] = "Shop.Inventory", ["weights"] = new[] { "tests=0" } });
+        var patterns = plan.RootElement.GetProperty("steps").EnumerateArray().Select(s => s.GetProperty("pattern").GetString()).ToList();
+        Assert.Contains("Strangler Fig", patterns);
+        Assert.Equal(0, plan.RootElement.GetProperty("readiness").GetProperty("weights").GetProperty("tests").GetDouble());
     }
 
     [Fact]

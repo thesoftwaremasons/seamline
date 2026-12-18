@@ -30,6 +30,14 @@ public sealed class ModuleBoundary
             : null;
     }
 
+    public IReadOnlyList<Node> Projects() =>
+        [.. _graph.Nodes
+            .Where(n => n.Kind is NodeKind.Class or NodeKind.Interface && Contains(n.Id))
+            .Select(n => _graph.AncestorOrSelf(n, NodeKind.Project))
+            .OfType<Node>()
+            .DistinctBy(p => p.Id)
+            .OrderBy(p => p.Name, StringComparer.Ordinal)];
+
     public bool Contains(string nodeId)
     {
         if (_membership.TryGetValue(nodeId, out var inside))

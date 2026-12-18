@@ -2,8 +2,8 @@
   "schema": "urn:seamline:schema:graph:0.1.0",
   "schemaVersion": "0.1.0",
   "snapshot": {
-    "id": "s_7c2116161417deea",
-    "inputHash": "sha256:e978ca9833040578eaa2ff26fb273338d60d1faa0a9b2e4b989d5f8859182014",
+    "id": "s_764df8653df7de32",
+    "inputHash": "sha256:ad026c69e1e8ffeaadc8f01fa207fdec92c5a6ed54f8ca1643a5bfb00c2cc0dd",
     "analyzer": {
       "name": "seamline",
       "version": "0.1.0"
@@ -1349,13 +1349,6 @@
           "startColumn": 1,
           "endLine": 11,
           "endColumn": 2
-        },
-        {
-          "file": "src/Shop.Shared/obj/Debug/net10.0/System.Text.RegularExpressions.Generator/System.Text.RegularExpressions.Generator.RegexGenerator/RegexGenerator.g.cs",
-          "startLine": 7,
-          "startColumn": 5,
-          "endLine": 19,
-          "endColumn": 6
         }
       ],
       "attributes": {
@@ -1363,8 +1356,7 @@
         "isStatic": true
       },
       "evidence": [
-        "e_439ff20ac235acf7",
-        "e_e80c635f65df47f5"
+        "e_439ff20ac235acf7"
       ]
     },
     {
@@ -1590,7 +1582,7 @@
       "language": "csharp",
       "locations": [],
       "attributes": {
-        "compilationErrors": 0
+        "compilationErrors": 1
       },
       "evidence": []
     },
@@ -2196,20 +2188,12 @@
           "startColumn": 1,
           "endLine": 19,
           "endColumn": 1
-        },
-        {
-          "file": "src/Shop.Web/obj/Debug/net10.0/Microsoft.AspNetCore.App.SourceGenerators/Microsoft.AspNetCore.SourceGenerators.PublicProgramSourceGenerator/PublicTopLevelProgram.Generated.g.cs",
-          "startLine": 5,
-          "startColumn": 1,
-          "endLine": 5,
-          "endColumn": 33
         }
       ],
       "attributes": {
-        "accessibility": "public"
+        "accessibility": "internal"
       },
       "evidence": [
-        "e_06be4b53400f6b70",
         "e_9bfdb10f5adba1dd"
       ]
     },
@@ -2774,7 +2758,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_d05f17b89a104e9e",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -2798,7 +2782,7 @@
       "source": "n_7513f97ca1df9e53",
       "target": "n_3e10d9bff2165ad0",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "parameter"
@@ -2845,7 +2829,7 @@
       "source": "n_edcd681c650414b0",
       "target": "n_a2c62adfdb5e9317",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -2869,7 +2853,7 @@
       "source": "n_2795e7a575397290",
       "target": "n_b420ec78af755e39",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -2893,7 +2877,7 @@
       "source": "n_824911ce223d888a",
       "target": "n_195806c90a78062d",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "field"
@@ -2917,7 +2901,7 @@
       "source": "n_7513f97ca1df9e53",
       "target": "n_abc3a73a0d02ca00",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -2941,7 +2925,7 @@
       "source": "n_ff9981b8eda4e08a",
       "target": "n_97ef7b119388cc0b",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -2965,7 +2949,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_2515ceb297368d1c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -2989,7 +2973,7 @@
       "source": "n_2b37a005bdc0b7a4",
       "target": "n_345d8706515ca4ec",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -3013,7 +2997,7 @@
       "source": "n_e9910c1ccf6e1578",
       "target": "n_cb44a8c8af16eb19",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "parameter"
@@ -3037,7 +3021,7 @@
       "source": "n_cde59df3be30b758",
       "target": "n_e3847ae5215f37d7",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {},
       "occurrences": [
@@ -3071,7 +3055,7 @@
             "endLine": 3,
             "endColumn": 1
           },
-          "evidence": "e_4b8ae342c598cbff"
+          "evidence": "e_89608524ff7332f4"
         }
       ]
     },
@@ -3081,7 +3065,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_7ebc9d32544d1ea1",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3110,7 +3094,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_3b5711fdf0a8fafd",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -3146,7 +3130,7 @@
             "endLine": 3,
             "endColumn": 1
           },
-          "evidence": "e_21bb2e7f0d45b4fb"
+          "evidence": "e_670589f2d87137f5"
         }
       ]
     },
@@ -3156,7 +3140,7 @@
       "source": "n_06d1e844ed8b39e3",
       "target": "n_824911ce223d888a",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -3180,7 +3164,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_8a2e70dac6817080",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3209,7 +3193,7 @@
       "source": "n_824911ce223d888a",
       "target": "n_4396a57af098a174",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {},
       "occurrences": [
@@ -3254,7 +3238,7 @@
       "source": "n_f8b77ad59aef0a54",
       "target": "n_30387d42ebce1953",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {},
       "occurrences": [
@@ -3276,7 +3260,7 @@
       "source": "n_d9afcfe3bceaf460",
       "target": "n_47e92a0b9f03d75c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3306,7 +3290,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_0d2eaee95cc263a1",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3347,7 +3331,7 @@
             "endLine": 4,
             "endColumn": 1
           },
-          "evidence": "e_f18548480bcde2c1"
+          "evidence": "e_37411daaafaff0e4"
         }
       ]
     },
@@ -3357,7 +3341,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_092324bc1ef625af",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "local"
@@ -3403,7 +3387,7 @@
       "source": "n_06d1e844ed8b39e3",
       "target": "n_f4a9acd370705200",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3427,7 +3411,7 @@
       "source": "n_2795e7a575397290",
       "target": "n_341c82014cafa54d",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3451,7 +3435,7 @@
       "source": "n_d05f17b89a104e9e",
       "target": "n_2cf4ab7d68704abd",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3475,7 +3459,7 @@
       "source": "n_71a7980252f497a0",
       "target": "n_43a1a1161884d1b4",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -3499,7 +3483,7 @@
       "source": "n_12e0190b80baaea0",
       "target": "n_603e07beec08ebd1",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3523,7 +3507,7 @@
       "source": "n_eef30d5a74f2eeb6",
       "target": "n_43a1a1161884d1b4",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -3547,7 +3531,7 @@
       "source": "n_ae7f8ed86640f5a9",
       "target": "n_623b6bfd8dfee222",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3571,7 +3555,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_597969b4fc561c33",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3600,7 +3584,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_1b288862c1623e3d",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface",
@@ -3625,7 +3609,7 @@
       "source": "n_e3204a2573fe91f9",
       "target": "n_2cf4ab7d68704abd",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3649,7 +3633,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_0d2eaee95cc263a1",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3695,7 +3679,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_597969b4fc561c33",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3725,7 +3709,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_3608772e39a5376c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -3754,7 +3738,7 @@
       "source": "n_acb78e1430a88cd7",
       "target": "n_e3847ae5215f37d7",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {},
       "occurrences": [
@@ -3776,7 +3760,7 @@
       "source": "n_ff9981b8eda4e08a",
       "target": "n_cb44a8c8af16eb19",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "local"
@@ -3800,7 +3784,7 @@
       "source": "n_b420ec78af755e39",
       "target": "n_69245727627f7204",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3824,7 +3808,7 @@
       "source": "n_d9afcfe3bceaf460",
       "target": "n_047faa448d01eccf",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -3854,7 +3838,7 @@
       "source": "n_71a7980252f497a0",
       "target": "n_345d8706515ca4ec",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -3878,7 +3862,7 @@
       "source": "n_d05f17b89a104e9e",
       "target": "n_597969b4fc561c33",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -3920,7 +3904,7 @@
             "endLine": 5,
             "endColumn": 1
           },
-          "evidence": "e_bfc8e06599342e22"
+          "evidence": "e_a8cdbec73ed370b5"
         }
       ]
     },
@@ -3930,7 +3914,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_d05f17b89a104e9e",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 2,
       "attributes": {
         "dispatch": "static"
@@ -3974,7 +3958,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_8a2e70dac6817080",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4003,7 +3987,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_77866c8dc4078ee2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4027,7 +4011,7 @@
       "source": "n_195806c90a78062d",
       "target": "n_67f68a64ae09cec7",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "parameter"
@@ -4051,7 +4035,7 @@
       "source": "n_0c896052d7bd1e0f",
       "target": "n_2795e7a575397290",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4087,7 +4071,7 @@
             "endLine": 4,
             "endColumn": 1
           },
-          "evidence": "e_0c437555b8aae78c"
+          "evidence": "e_ce8fba3d82af18b0"
         }
       ]
     },
@@ -4097,7 +4081,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_8804f3a256d98f83",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface",
@@ -4134,7 +4118,7 @@
             "endLine": 3,
             "endColumn": 1
           },
-          "evidence": "e_cee08cc5f6bf27fa"
+          "evidence": "e_95f98c128ca38172"
         }
       ]
     },
@@ -4156,7 +4140,7 @@
             "endLine": 6,
             "endColumn": 1
           },
-          "evidence": "e_d3e958d8f71e5496"
+          "evidence": "e_9b553c37a7575ebe"
         }
       ]
     },
@@ -4166,7 +4150,7 @@
       "source": "n_d6e980bc9fb78ba4",
       "target": "n_e3204a2573fe91f9",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4202,7 +4186,7 @@
             "endLine": 3,
             "endColumn": 1
           },
-          "evidence": "e_e3afe8efc4378a20"
+          "evidence": "e_98e3f7a59dc69864"
         }
       ]
     },
@@ -4212,7 +4196,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_5ca385d1a8cfec63",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4241,7 +4225,7 @@
       "source": "n_cb44a8c8af16eb19",
       "target": "n_4396a57af098a174",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {},
       "occurrences": [
@@ -4263,7 +4247,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_c43cf8ca09683454",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4287,7 +4271,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_345d8706515ca4ec",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "local"
@@ -4311,7 +4295,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_da748b16ebaf0d15",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 2,
       "attributes": {
         "dispatch": "static"
@@ -4355,7 +4339,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_43a1a1161884d1b4",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "other"
@@ -4379,7 +4363,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_3608772e39a5376c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -4408,7 +4392,7 @@
       "source": "n_76d5bf560b0241bd",
       "target": "n_092324bc1ef625af",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 3,
       "attributes": {
         "role": "return"
@@ -4476,7 +4460,7 @@
       "source": "n_ae7f8ed86640f5a9",
       "target": "n_e37ad3dd010af1e8",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -4500,7 +4484,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_2cf4ab7d68704abd",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 2,
       "attributes": {
         "dispatch": "static"
@@ -4544,7 +4528,7 @@
       "source": "n_767201ef636b9b9d",
       "target": "n_b617140366e2256f",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -4568,7 +4552,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_047faa448d01eccf",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -4604,7 +4588,7 @@
             "endLine": 6,
             "endColumn": 1
           },
-          "evidence": "e_9d9a5c6de633a9e0"
+          "evidence": "e_067e1fa736e595ce"
         }
       ]
     },
@@ -4614,7 +4598,7 @@
       "source": "n_d413fdb36db2bae2",
       "target": "n_cb44a8c8af16eb19",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "field"
@@ -4638,7 +4622,7 @@
       "source": "n_d05f17b89a104e9e",
       "target": "n_e526762ae8437a09",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4668,7 +4652,7 @@
       "source": "n_ff9981b8eda4e08a",
       "target": "n_6cd74c091220add2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static",
@@ -4693,7 +4677,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_ba749a7401addc67",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -4722,7 +4706,7 @@
       "source": "n_ae7f8ed86640f5a9",
       "target": "n_e37ad3dd010af1e8",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -4746,7 +4730,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_2cf4ab7d68704abd",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 2,
       "attributes": {
         "dispatch": "static"
@@ -4813,7 +4797,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_d05f17b89a104e9e",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4837,7 +4821,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_3608772e39a5376c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -4867,7 +4851,7 @@
       "source": "n_12e0190b80baaea0",
       "target": "n_77866c8dc4078ee2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4891,7 +4875,7 @@
       "source": "n_cb44a8c8af16eb19",
       "target": "n_d413fdb36db2bae2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -4915,7 +4899,7 @@
       "source": "n_d6e980bc9fb78ba4",
       "target": "n_e9910c1ccf6e1578",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "other"
@@ -4939,7 +4923,7 @@
       "source": "n_aaac7a03e1d68f58",
       "target": "n_1ce3de6ec72a889f",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -4963,7 +4947,7 @@
       "source": "n_97ef7b119388cc0b",
       "target": "n_f4a9acd370705200",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -4987,7 +4971,7 @@
       "source": "n_71a7980252f497a0",
       "target": "n_b617140366e2256f",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "generic_argument"
@@ -5011,7 +4995,7 @@
       "source": "n_edcd681c650414b0",
       "target": "n_0c896052d7bd1e0f",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5035,7 +5019,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_d413fdb36db2bae2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "local"
@@ -5071,7 +5055,7 @@
             "endLine": 4,
             "endColumn": 1
           },
-          "evidence": "e_0d6089461e09611c"
+          "evidence": "e_258709f6d7c77489"
         }
       ]
     },
@@ -5093,7 +5077,7 @@
             "endLine": 3,
             "endColumn": 1
           },
-          "evidence": "e_259541c9b01b7372"
+          "evidence": "e_d2f8c576462fef06"
         }
       ]
     },
@@ -5103,7 +5087,7 @@
       "source": "n_06d1e844ed8b39e3",
       "target": "n_1a4d8acd7fd40082",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "other"
@@ -5150,7 +5134,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_a3301f31e13612a6",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5179,7 +5163,7 @@
       "source": "n_824911ce223d888a",
       "target": "n_30742a367b2fc7e0",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5203,7 +5187,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_092324bc1ef625af",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "local"
@@ -5227,7 +5211,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_9032d86a4f469bfe",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5251,7 +5235,7 @@
       "source": "n_12e0190b80baaea0",
       "target": "n_e37ad3dd010af1e8",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -5275,7 +5259,7 @@
       "source": "n_3e10d9bff2165ad0",
       "target": "n_cb44a8c8af16eb19",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 4,
       "attributes": {
         "role": "parameter"
@@ -5329,7 +5313,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_ff6f5d699e20efd2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface",
@@ -5354,7 +5338,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_8a2e70dac6817080",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5384,7 +5368,7 @@
       "source": "n_ae7f8ed86640f5a9",
       "target": "n_77866c8dc4078ee2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5408,7 +5392,7 @@
       "source": "n_d9afcfe3bceaf460",
       "target": "n_c43cf8ca09683454",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5438,7 +5422,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_aaac7a03e1d68f58",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5467,7 +5451,7 @@
       "source": "n_a7cfaea21f737988",
       "target": "n_3608772e39a5376c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -5491,7 +5475,7 @@
       "source": "n_0b86d9d4553c1baa",
       "target": "n_da748b16ebaf0d15",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5515,7 +5499,7 @@
       "source": "n_ae7f8ed86640f5a9",
       "target": "n_b617140366e2256f",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "role": "local"
@@ -5539,7 +5523,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_d6e980bc9fb78ba4",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5575,7 +5559,7 @@
             "endLine": 5,
             "endColumn": 1
           },
-          "evidence": "e_d2a0d5bde6839b15"
+          "evidence": "e_42e0a45170359b3c"
         }
       ]
     },
@@ -5608,7 +5592,7 @@
       "source": "n_6cd74c091220add2",
       "target": "n_2cf4ab7d68704abd",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5632,7 +5616,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_1f55f9057a1611f2",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "interface"
@@ -5656,7 +5640,7 @@
       "source": "n_06d1e844ed8b39e3",
       "target": "n_1c48fcddef0c4b53",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5680,7 +5664,7 @@
       "source": "n_edcd681c650414b0",
       "target": "n_f7a770dac5126a31",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5728,7 +5712,7 @@
       "source": "n_ee9d43450bd12700",
       "target": "n_597969b4fc561c33",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5757,7 +5741,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_47e92a0b9f03d75c",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "dispatch": "static"
@@ -5781,7 +5765,7 @@
       "source": "n_c6ab5944f7aed989",
       "target": "n_e37ad3dd010af1e8",
       "resolution": "resolved",
-      "confidence": "certain",
+      "confidence": "high",
       "weight": 1,
       "attributes": {
         "via": "ef_core_dbset"
@@ -5836,21 +5820,21 @@
       "subject": "r_e3310ae6961ea0b5"
     },
     {
-      "id": "e_06be4b53400f6b70",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.declaration",
+      "id": "e_067e1fa736e595ce",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
       "producer": {
         "adapter": "dotnet-roslyn",
         "version": "0.1.0"
       },
       "location": {
-        "file": "src/Shop.Web/obj/Debug/net10.0/Microsoft.AspNetCore.App.SourceGenerators/Microsoft.AspNetCore.SourceGenerators.PublicProgramSourceGenerator/PublicTopLevelProgram.Generated.g.cs",
-        "startLine": 5,
+        "file": "src/Shop.Orders/Shop.Orders.csproj",
+        "startLine": 6,
         "startColumn": 1,
-        "endLine": 5,
-        "endColumn": 33
+        "endLine": 6,
+        "endColumn": 1
       },
-      "subject": "n_d1a47a6acbedb2e0"
+      "subject": "r_a34656ccc7887163"
     },
     {
       "id": "e_079b121f99d7c7f1",
@@ -5902,40 +5886,6 @@
         "endColumn": 30
       },
       "subject": "r_fafa9d67e8837e81"
-    },
-    {
-      "id": "e_0c437555b8aae78c",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Shop.Web.csproj",
-        "startLine": 4,
-        "startColumn": 1,
-        "endLine": 4,
-        "endColumn": 1
-      },
-      "subject": "r_77aa035f7e90ecb4"
-    },
-    {
-      "id": "e_0d6089461e09611c",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Orders/Shop.Orders.csproj",
-        "startLine": 4,
-        "startColumn": 1,
-        "endLine": 4,
-        "endColumn": 1
-      },
-      "subject": "r_c74be734819fbbb8"
     },
     {
       "id": "e_0d83cc1397baa807",
@@ -6346,23 +6296,6 @@
       "subject": "n_a7ebb694ee981b08"
     },
     {
-      "id": "e_21bb2e7f0d45b4fb",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Web/Shop.Web.csproj",
-        "startLine": 3,
-        "startColumn": 1,
-        "endLine": 3,
-        "endColumn": 1
-      },
-      "subject": "r_1ae33eafd049198d"
-    },
-    {
       "id": "e_2369e88ae005f7c4",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.type_reference",
@@ -6431,21 +6364,21 @@
       "subject": "r_d830890e8e25234a"
     },
     {
-      "id": "e_259541c9b01b7372",
+      "id": "e_258709f6d7c77489",
       "category": "configuration_derived",
-      "method": "msbuild.project_reference",
+      "method": "xml.project_reference",
       "producer": {
         "adapter": "dotnet-roslyn",
         "version": "0.1.0"
       },
       "location": {
-        "file": "src/Shop.Customers/Shop.Customers.csproj",
-        "startLine": 3,
+        "file": "src/Shop.Orders/Shop.Orders.csproj",
+        "startLine": 4,
         "startColumn": 1,
-        "endLine": 3,
+        "endLine": 4,
         "endColumn": 1
       },
-      "subject": "r_c78b203e28bba346"
+      "subject": "r_c74be734819fbbb8"
     },
     {
       "id": "e_27758ed407c502f4",
@@ -6635,6 +6568,23 @@
       "subject": "r_a63ab42c260626c1"
     },
     {
+      "id": "e_37411daaafaff0e4",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Inventory/Shop.Inventory.csproj",
+        "startLine": 4,
+        "startColumn": 1,
+        "endLine": 4,
+        "endColumn": 1
+      },
+      "subject": "r_2d44a96184f2e4e1"
+    },
+    {
       "id": "e_37df81d419e521b7",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.invocation",
@@ -6771,6 +6721,23 @@
       "subject": "n_d9afcfe3bceaf460"
     },
     {
+      "id": "e_42e0a45170359b3c",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Shop.Web.csproj",
+        "startLine": 5,
+        "startColumn": 1,
+        "endLine": 5,
+        "endColumn": 1
+      },
+      "subject": "r_efefb05af98735c8"
+    },
+    {
       "id": "e_43029d4902df9ded",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.type_reference",
@@ -6888,23 +6855,6 @@
         "endColumn": 46
       },
       "subject": "r_9356a1d00e3abf13"
-    },
-    {
-      "id": "e_4b8ae342c598cbff",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Payments/Shop.Payments.csproj",
-        "startLine": 3,
-        "startColumn": 1,
-        "endLine": 3,
-        "endColumn": 1
-      },
-      "subject": "r_160afd3ac6d1ab85"
     },
     {
       "id": "e_509711fa64f4a7a6",
@@ -7194,6 +7144,23 @@
         "endColumn": 2
       },
       "subject": "n_b617140366e2256f"
+    },
+    {
+      "id": "e_670589f2d87137f5",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Web/Shop.Web.csproj",
+        "startLine": 3,
+        "startColumn": 1,
+        "endLine": 3,
+        "endColumn": 1
+      },
+      "subject": "r_1ae33eafd049198d"
     },
     {
       "id": "e_68e61fc311aa10c8",
@@ -7672,6 +7639,23 @@
       "subject": "r_41c2349c9163c93e"
     },
     {
+      "id": "e_89608524ff7332f4",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Payments/Shop.Payments.csproj",
+        "startLine": 3,
+        "startColumn": 1,
+        "endLine": 3,
+        "endColumn": 1
+      },
+      "subject": "r_160afd3ac6d1ab85"
+    },
+    {
       "id": "e_89d63e0d730dcbac",
       "category": "heuristically_inferred",
       "method": "roslyn.syntax.unbound_invocation",
@@ -7910,6 +7894,23 @@
       "subject": "r_4a26eea7b9f6d305"
     },
     {
+      "id": "e_95f98c128ca38172",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Inventory/Shop.Inventory.csproj",
+        "startLine": 3,
+        "startColumn": 1,
+        "endLine": 3,
+        "endColumn": 1
+      },
+      "subject": "r_83529d0b82a665bf"
+    },
+    {
       "id": "e_96163939ab515609",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.declaration",
@@ -7961,6 +7962,23 @@
       "subject": "n_f8b77ad59aef0a54"
     },
     {
+      "id": "e_98e3f7a59dc69864",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Orders/Shop.Orders.csproj",
+        "startLine": 3,
+        "startColumn": 1,
+        "endLine": 3,
+        "endColumn": 1
+      },
+      "subject": "r_8f79b1df894962c3"
+    },
+    {
       "id": "e_98ee1498da8acc8b",
       "category": "heuristically_inferred",
       "method": "roslyn.syntax.unbound_invocation",
@@ -7993,6 +8011,23 @@
         "endColumn": 41
       },
       "subject": "n_d14572b4a04a9e12"
+    },
+    {
+      "id": "e_9b553c37a7575ebe",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Broken/Shop.Broken.csproj",
+        "startLine": 6,
+        "startColumn": 1,
+        "endLine": 6,
+        "endColumn": 1
+      },
+      "subject": "r_839df9e040001dbf"
     },
     {
       "id": "e_9b7231ff22478c2e",
@@ -8078,23 +8113,6 @@
         "endColumn": 29
       },
       "subject": "n_8a2e70dac6817080"
-    },
-    {
-      "id": "e_9d9a5c6de633a9e0",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Orders/Shop.Orders.csproj",
-        "startLine": 6,
-        "startColumn": 1,
-        "endLine": 6,
-        "endColumn": 1
-      },
-      "subject": "r_a34656ccc7887163"
     },
     {
       "id": "e_9e80e008085aefe2",
@@ -8265,6 +8283,23 @@
         "endColumn": 2
       },
       "subject": "n_2ca7021c675d20f8"
+    },
+    {
+      "id": "e_a8cdbec73ed370b5",
+      "category": "configuration_derived",
+      "method": "xml.project_reference",
+      "producer": {
+        "adapter": "dotnet-roslyn",
+        "version": "0.1.0"
+      },
+      "location": {
+        "file": "src/Shop.Orders/Shop.Orders.csproj",
+        "startLine": 5,
+        "startColumn": 1,
+        "endLine": 5,
+        "endColumn": 1
+      },
+      "subject": "r_6242cdeaebb413bc"
     },
     {
       "id": "e_a957c543d6793f25",
@@ -8590,23 +8625,6 @@
       "subject": "r_d8f208e9be3aa47a"
     },
     {
-      "id": "e_bfc8e06599342e22",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Orders/Shop.Orders.csproj",
-        "startLine": 5,
-        "startColumn": 1,
-        "endLine": 5,
-        "endColumn": 1
-      },
-      "subject": "r_6242cdeaebb413bc"
-    },
-    {
       "id": "e_c0d266c705012be8",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.declaration",
@@ -8760,21 +8778,21 @@
       "subject": "n_cde59df3be30b758"
     },
     {
-      "id": "e_cee08cc5f6bf27fa",
+      "id": "e_ce8fba3d82af18b0",
       "category": "configuration_derived",
-      "method": "msbuild.project_reference",
+      "method": "xml.project_reference",
       "producer": {
         "adapter": "dotnet-roslyn",
         "version": "0.1.0"
       },
       "location": {
-        "file": "src/Shop.Inventory/Shop.Inventory.csproj",
-        "startLine": 3,
+        "file": "src/Shop.Web/Shop.Web.csproj",
+        "startLine": 4,
         "startColumn": 1,
-        "endLine": 3,
+        "endLine": 4,
         "endColumn": 1
       },
-      "subject": "r_83529d0b82a665bf"
+      "subject": "r_77aa035f7e90ecb4"
     },
     {
       "id": "e_cf53e0c49f62cc18",
@@ -8845,38 +8863,21 @@
       "subject": "n_e3204a2573fe91f9"
     },
     {
-      "id": "e_d2a0d5bde6839b15",
+      "id": "e_d2f8c576462fef06",
       "category": "configuration_derived",
-      "method": "msbuild.project_reference",
+      "method": "xml.project_reference",
       "producer": {
         "adapter": "dotnet-roslyn",
         "version": "0.1.0"
       },
       "location": {
-        "file": "src/Shop.Web/Shop.Web.csproj",
-        "startLine": 5,
+        "file": "src/Shop.Customers/Shop.Customers.csproj",
+        "startLine": 3,
         "startColumn": 1,
-        "endLine": 5,
+        "endLine": 3,
         "endColumn": 1
       },
-      "subject": "r_efefb05af98735c8"
-    },
-    {
-      "id": "e_d3e958d8f71e5496",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Broken/Shop.Broken.csproj",
-        "startLine": 6,
-        "startColumn": 1,
-        "endLine": 6,
-        "endColumn": 1
-      },
-      "subject": "r_839df9e040001dbf"
+      "subject": "r_c78b203e28bba346"
     },
     {
       "id": "e_d67855261cca5214",
@@ -9100,23 +9101,6 @@
       "subject": "r_f3d6e86997241bb2"
     },
     {
-      "id": "e_e3afe8efc4378a20",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Orders/Shop.Orders.csproj",
-        "startLine": 3,
-        "startColumn": 1,
-        "endLine": 3,
-        "endColumn": 1
-      },
-      "subject": "r_8f79b1df894962c3"
-    },
-    {
       "id": "e_e467d3fb69e140a2",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.declaration",
@@ -9253,23 +9237,6 @@
       "subject": "n_0c896052d7bd1e0f"
     },
     {
-      "id": "e_e80c635f65df47f5",
-      "category": "compiler_resolved",
-      "method": "roslyn.semantic.declaration",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Shared/obj/Debug/net10.0/System.Text.RegularExpressions.Generator/System.Text.RegularExpressions.Generator.RegexGenerator/RegexGenerator.g.cs",
-        "startLine": 7,
-        "startColumn": 5,
-        "endLine": 19,
-        "endColumn": 6
-      },
-      "subject": "n_787da5ac6ac3469b"
-    },
-    {
       "id": "e_ead1296ae7c499d9",
       "category": "compiler_resolved",
       "method": "roslyn.semantic.type_reference",
@@ -9353,23 +9320,6 @@
         "endColumn": 17
       },
       "subject": "r_9df721e749851dbb"
-    },
-    {
-      "id": "e_f18548480bcde2c1",
-      "category": "configuration_derived",
-      "method": "msbuild.project_reference",
-      "producer": {
-        "adapter": "dotnet-roslyn",
-        "version": "0.1.0"
-      },
-      "location": {
-        "file": "src/Shop.Inventory/Shop.Inventory.csproj",
-        "startLine": 4,
-        "startColumn": 1,
-        "endLine": 4,
-        "endColumn": 1
-      },
-      "subject": "r_2d44a96184f2e4e1"
     },
     {
       "id": "e_f21d449e20ae99a1",

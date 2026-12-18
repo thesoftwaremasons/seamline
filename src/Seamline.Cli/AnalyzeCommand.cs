@@ -10,12 +10,14 @@ namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool json, bool noColor, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, IReadOnlyList<string> weights, bool json, bool noColor, CancellationToken cancellationToken)
     {
         NetworkAssumptions assumptions;
+        ReadinessWeights readiness;
         try
         {
             assumptions = NetworkAssumptions.Parse(assume);
+            readiness = ReadinessWeights.Parse(weights);
         }
         catch (ArgumentException ex)
         {
@@ -55,7 +57,7 @@ internal static class AnalyzeCommand
                     }
 
                     report($"Assessing extraction of {selector}");
-                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
+                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions, readiness));
                 }
 
                 report("Writing snapshot");
@@ -87,7 +89,7 @@ internal static class AnalyzeCommand
                     result.Coverage,
                     Nodes = result.Graph.Nodes.Count,
                     Edges = result.Graph.Edges.Count,
-                    Extractions = extractions.Select(e => new { e.Module, e.Summary }),
+                    Extractions = extractions.Select(e => new { e.Module, e.Summary, Readiness = e.Plan?.Readiness.Score }),
                     Findings = findings.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
                 };
                 Console.WriteLine(JsonSerializer.Serialize(summary, SeamlineJson.Options));

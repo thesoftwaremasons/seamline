@@ -128,6 +128,33 @@ seamline analyze MySolution.sln --extract Shop.Inventory --assume rtt=5ms --assu
 | `latency-budget` | 100 ms | Added latency that raises `SL-DIST-001` |
 | `availability-target` | 99.9% | Path availability below which `SL-DIST-002` is raised |
 
+## Readiness and migration plan
+
+Every extraction report ends with a readiness score and an incremental migration plan. `seamline plan` builds them from a saved snapshot, without analysing again:
+
+```bash
+seamline plan .                                  # rank every project into a proposed extraction order
+seamline plan . --module Shop.Inventory          # the full plan for one module
+seamline plan . --format markdown > plan.md      # ranking and every plan, ready for a design document
+```
+
+Readiness is a weighted score out of 100 from six factors, each with the evidence behind it:
+
+| Factor | Measures | Weight |
+|---|---|---|
+| `coupling` | Share of the module's dependencies that stay inside it; halved when the module and the rest call each other | 3 |
+| `data` | Tables that move with the module against tables shared with code that stays | 3 |
+| `transactions` | Local transactions the boundary would split | 2 |
+| `runtime` | Added latency, path availability and calls in loops from the distributed model | 2 |
+| `tests` | Module types referenced from test projects (not scored when no test project was analysed) | 1 |
+| `deployment` | Whether the module is a project of its own | 1 |
+
+Change a weight with `--readiness-weight data=5` (repeatable). Critical findings, such as a split transaction, are listed as blockers and keep the band below `ready` whatever the score. Infrastructure, configuration and operational maturity are not visible in code and are not scored.
+
+The plan turns the findings into ordered steps in four phases: prepare inside the monolith (move the module into its own project, break two-way dependencies, put an interface in front of it with branch by abstraction, add batch operations for calls in loops), separate data (expand and contract for each shared table, sagas with an outbox for split transactions), extract (Strangler Fig behind a feature flag, parallel runs on read paths, timeouts and circuit breakers), and cut over. Each step names its pattern, tasks, effort, rollback and what to observe, and links the findings it answers. Seamline never changes code; the plan is for people to review.
+
+![Migration plan for Shop.Inventory in the dashboard](docs/images/migration-plan.png)
+
 ## Dashboard
 
 A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, and the extraction reports.
@@ -193,6 +220,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `get_dependencies` | What an element uses or is used by, rolled up to its own level |
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
+| `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
 | `list_snapshots` | Snapshots available, newest first |
 
@@ -220,7 +248,7 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `graph.json` | Nodes, edges with every call site, and the evidence for each |
 | `findings.json` | Cycles, coverage problems and dynamic calls, each with severity, confidence and evidence |
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
-| `extraction-<module>.json` | The extraction impact report for each `--extract` module |
+| `extraction-<module>.json` | The extraction impact report, readiness and migration plan for each `--extract` module |
 | `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
 
@@ -256,9 +284,9 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
-| `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Migration` | Extraction impact analysis, readiness scoring and migration planning for a proposed service boundary |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
-| `Seamline.Cli` | The `seamline` command: `analyze` and `mcp` |
+| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

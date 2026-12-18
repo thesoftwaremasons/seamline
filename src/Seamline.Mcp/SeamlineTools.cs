@@ -283,6 +283,7 @@ public sealed class SeamlineTools(SnapshotStore store)
             report.Module,
             report.MatchedBy,
             report.Summary,
+            Readiness = report.Plan is { } plan ? new { plan.Readiness.Score, plan.Readiness.Band, plan.Readiness.Blockers } : null,
             Findings = report.Findings.Select(f => new { f.Id, f.RuleId, f.Severity, f.Confidence, f.Title, f.Message, f.Remediation }),
             Distributed = new
             {
@@ -299,6 +300,40 @@ public sealed class SeamlineTools(SnapshotStore store)
             Inbound = report.Inbound.Take(Clamp(limit)),
             OutboundTotal = report.Outbound.Count,
             Outbound = report.Outbound.Take(Clamp(limit)),
+        });
+    }
+
+    [McpServerTool(Name = "plan_migration", Title = "Plan a migration", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Scores how ready a project or namespace is to become its own service (code coupling, data ownership, transaction independence, runtime communication, test evidence, deployment independence) and proposes an incremental plan: preparation in the monolith, data separation, Strangler Fig extraction and cut-over, each step with its pattern, tasks, effort, rollback and observability. Without module, ranks every project that is not a host or a test project into a proposed extraction order. Uses default network assumptions; use assess_extraction to vary them.")]
+    public string PlanMigration(
+        [Description("Project name or namespace prefix to plan. Omit to rank all projects.")] string? module = null,
+        [Description("Readiness weights as key=value, for example coupling=5. Keys: coupling, data, transactions, runtime, tests, deployment.")] string[]? weights = null,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        ReadinessWeights readiness;
+        try
+        {
+            readiness = ReadinessWeights.Parse(weights ?? []);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new McpException(ex.Message);
+        }
+
+        if (module is not null)
+        {
+            var boundary = ModuleBoundary.Resolve(s.Graph, module)
+                ?? throw new McpException($"No project or namespace named '{module}'. Use find_nodes with kind project or namespace.");
+            return Serialize(ExtractionImpactAnalyzer.Analyze(s.Graph, boundary, s.Manifest.SnapshotId, weights: readiness).Plan!);
+        }
+
+        var boundaries = MigrationCandidates.Projects(s.Graph).Select(p => ModuleBoundary.Resolve(s.Graph, p)!).ToList();
+        var plans = boundaries.Select(b => ExtractionImpactAnalyzer.Analyze(s.Graph, b, s.Manifest.SnapshotId, weights: readiness).Plan!).ToList();
+        return Serialize(new
+        {
+            Ranking = MigrationPlanner.Rank(plans, boundaries.ToDictionary(b => b.Name, b => b.MatchedBy, StringComparer.Ordinal)),
+            Note = "Ordered by blockers, then readiness score. Call again with module for the full plan.",
         });
     }
 

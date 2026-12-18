@@ -134,6 +134,44 @@ export interface TableUsage {
   ownership: 'shared' | 'moves_with_module' | 'stays'
 }
 
+export interface ReadinessFactor {
+  key: string
+  name: string
+  score?: number
+  weight: number
+  detail: string
+  findings: string[]
+}
+
+export interface PlanStep {
+  order: number
+  phase: string
+  title: string
+  pattern: string
+  why: string
+  tasks: string[]
+  effort: 'S' | 'M' | 'L'
+  rollback: string
+  observability: string
+  findings: string[]
+}
+
+export interface MigrationPlan {
+  module: string
+  readiness: {
+    score: number
+    band: 'ready' | 'needs_preparation' | 'not_ready'
+    factors: ReadinessFactor[]
+    blockers: string[]
+    weights: Record<string, number>
+    assumptions: string[]
+  }
+  steps: PlanStep[]
+  testing: string[]
+  risks: string[]
+  caveat: string
+}
+
 export interface ExtractionReport {
   module: string
   matchedBy: 'project' | 'namespace'
@@ -157,6 +195,7 @@ export interface ExtractionReport {
   contractTypes: string[]
   findings: Finding[]
   distributed?: DistributedImpact
+  plan?: MigrationPlan
 }
 
 export interface NetworkAssumptions {
