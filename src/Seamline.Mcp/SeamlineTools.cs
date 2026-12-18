@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using Seamline.Distributed;
 using Seamline.Findings;
+using Seamline.Governance;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
@@ -299,6 +300,52 @@ public sealed class SeamlineTools(SnapshotStore store)
             Inbound = report.Inbound.Take(Clamp(limit)),
             OutboundTotal = report.Outbound.Count,
             Outbound = report.Outbound.Take(Clamp(limit)),
+        });
+    }
+
+    [McpServerTool(Name = "check_policy", Title = "Check the architecture policy", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Evaluates the repository's architecture policy (YAML or JSON rules such as layer isolation, allowed dependencies, table ownership, forbidden packages and no cycles) against a snapshot and lists the violations with evidence, after applying the policy's exemptions. Use it before proposing a change that adds a dependency.")]
+    public string CheckPolicy(
+        [Description("Policy file, relative to the folder that holds .seamline. Defaults to seamline.policy.yaml.")] string? policy = null,
+        [Description("Maximum number of violations to return.")] int limit = 50,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        var repository = Path.GetDirectoryName(store.Root)!;
+        var path = Path.GetFullPath(Path.Combine(repository, policy ?? "seamline.policy.yaml"));
+        if (!path.StartsWith(repository + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(path))
+        {
+            throw new McpException($"No policy file at {Path.GetRelativePath(repository, path)}. Pass the path of a policy inside {repository}.");
+        }
+
+        PolicyResult result;
+        try
+        {
+            var (parsed, hash) = PolicyLoader.Load(path);
+            result = PolicyEvaluator.Evaluate(s.Graph, parsed, hash, DateOnly.FromDateTime(DateTime.UtcNow));
+        }
+        catch (PolicyException ex)
+        {
+            throw new McpException(ex.Message);
+        }
+
+        return Serialize(new
+        {
+            Policy = Path.GetRelativePath(repository, path),
+            result.PolicyHash,
+            result.Rules,
+            Total = result.Findings.Count,
+            result.Exempted,
+            Violations = result.Findings.Take(Clamp(limit)).Select(f => new
+            {
+                f.Id,
+                f.RuleId,
+                f.Severity,
+                f.Title,
+                f.Message,
+                Locations = f.Evidence.Select(id => s.Graph.FindEvidence(id)?.Location?.ToString()).OfType<string>().Distinct().Take(5),
+                f.Remediation,
+            }),
         });
     }
 

@@ -49,7 +49,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            ["assess_extraction", "check_policy", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -127,6 +127,28 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var kinds = dependencies.RootElement.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("node").GetProperty("kind").GetString()).Distinct().ToList();
         Assert.DoesNotContain("method", kinds);
         Assert.Contains(dependencies.RootElement.GetProperty("dependencies").EnumerateArray(), d => d.GetProperty("node").GetProperty("name").GetString() == "Shop.Inventory");
+    }
+
+    [Fact]
+    public async Task Policy_violations_are_listed_with_locations()
+    {
+        File.WriteAllText(Path.Combine(snapshot.Root, "policy.yaml"), """
+            version: 1
+            rules:
+              - id: ORD001
+                source: { namespace: "Shop.Orders*" }
+                target: { namespace: "Shop.Inventory*" }
+            """);
+
+        using var result = await CallAsync("check_policy", new() { ["policy"] = Path.Combine(Path.GetFileName(snapshot.Root), "policy.yaml") });
+
+        var violation = result.RootElement.GetProperty("violations")[0];
+        Assert.Equal("ORD001", violation.GetProperty("ruleId").GetString());
+        Assert.NotEmpty(violation.GetProperty("locations").EnumerateArray());
+
+        var client = await ConnectAsync();
+        var missing = await client.CallToolAsync("check_policy", new Dictionary<string, object?> { ["policy"] = "../outside.yaml" }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(missing.IsError);
     }
 
     [Fact]

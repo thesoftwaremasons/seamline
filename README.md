@@ -166,6 +166,67 @@ On GitHub Actions each failing finding is also written as an annotation, so it s
 - run: dotnet run --project path/to/Seamline/src/Seamline.Cli -- check . --baseline architecture/findings.json
 ```
 
+### Architecture policies
+
+Write the rules your architecture should keep in a YAML (or JSON) policy and check them on every pull request:
+
+```yaml
+version: 1
+rules:
+  - id: SHOP001
+    name: Domain does not depend on application services
+    severity: major
+    source: { namespace: "*.Domain" }
+    target: { namespace: "*.Application" }
+
+  - id: SHOP003
+    name: Only Inventory writes stock
+    severity: critical
+    relationship: writes
+    source: { project: "*", exclude: { project: Shop.Inventory } }
+    target: { table: stock_items }
+
+  - id: SHOP004
+    name: Payments depends only on shared code
+    action: only
+    source: { project: Shop.Payments }
+    target: { project: Shop.Shared }
+
+  - id: SHOP005
+    name: No dependency cycles between namespaces
+    type: no_cycles
+    scope: namespace
+
+exemptions:
+  - rule: SHOP001
+    source: { type: Order }
+    reason: Order totals still read the pricing policy; moving it is planned
+    expires: 2027-03-31
+```
+
+```bash
+seamline check . --policy seamline.policy.yaml --sarif seamline.sarif
+```
+
+- **Selectors** match `project`, `namespace`, `type` (simple or full name), `table` or `package` (NuGet) with `*` and `?` wildcards, and can `exclude` another selector. Project references only count for rules whose selectors name projects or packages.
+- **Relationships**: `depends_on` (default, any dependency), `calls`, `references`, `inherits`, `implements`, `reads`, `writes` or `uses_table`.
+- **Actions**: `deny` (default) forbids the dependency; `only` allows the source to depend on nothing but the target and itself.
+- **`no_cycles`** rules forbid cycles at `project`, `namespace` or `type` scope, optionally limited to cycles that touch `source`.
+- **Exemptions** need a reason and can expire. An expired exemption stops applying and raises `SL-GOV-001`; one that no longer matches anything raises `SL-GOV-002`, so stale exemptions get cleaned up.
+
+Violations are findings like any other: they have stable ids, count towards `--fail-on`, can be put in a baseline, and become annotations on GitHub. A policy that does not parse or validate exits with code 4, not 1, so a broken policy is never mistaken for a violation. [`fixtures/SampleApplication/seamline.policy.yaml`](fixtures/SampleApplication/seamline.policy.yaml) is a complete example.
+
+`--sarif` writes every finding and violation as SARIF 2.1.0. Upload it to GitHub code scanning to see them in the Security tab and on pull requests:
+
+```yaml
+- run: seamline analyze MyApp.sln
+- run: seamline check . --policy seamline.policy.yaml --sarif seamline.sarif
+- uses: github/codeql-action/upload-sarif@v3
+  if: always()
+  with:
+    sarif_file: seamline.sarif
+```
+
 ## Use it from an AI agent (MCP)
 
 `seamline mcp` serves saved snapshots over the [Model Context Protocol](https://modelcontextprotocol.io/) on stdio, so a coding agent can ask architecture questions and get answers backed by source locations instead of guessing from the files it happened to open.
@@ -194,6 +255,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
+| `check_policy` | Violations of the repository's architecture policy, after exemptions |
 | `list_snapshots` | Snapshots available, newest first |
 
 Every tool takes an optional `snapshot` id and defaults to the latest one.
@@ -237,6 +299,8 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `SL-COV-002` | More than 10% of a project's references unresolved (test projects are skipped) | minor |
 | `SL-DYN-001` | Call through reflection or `dynamic` | info |
 | `SL-DATA-001` | EF Core query or write inside a loop (N+1 query) | major |
+| `SL-GOV-001` | A policy exemption has expired | minor |
+| `SL-GOV-002` | A policy exemption no longer matches any violation | info |
 
 ## Exit codes
 
@@ -245,7 +309,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | 0 | Success |
 | 1 | `seamline check` found new findings at or above `--fail-on` |
 | 3 | Analysis failed |
-| 4 | Usage error |
+| 4 | Usage error, including a policy that does not parse or validate |
 | 130 | Cancelled |
 
 ## How it is built
@@ -257,6 +321,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
 | `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Governance` | Architecture policies (YAML or JSON), exemptions with expiry, and SARIF output |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
 | `Seamline.Cli` | The `seamline` command: `analyze` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |

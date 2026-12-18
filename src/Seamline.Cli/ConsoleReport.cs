@@ -12,7 +12,7 @@ internal static class ConsoleReport
 {
     private const int FindingsPerRule = 5;
 
-    private static readonly Dictionary<string, string> RuleNames = new(StringComparer.Ordinal)
+    public static readonly IReadOnlyDictionary<string, string> RuleNames = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["SL-CYCLE-001"] = "Namespace dependency cycle",
         ["SL-CYCLE-002"] = "Type dependency cycle",
@@ -21,6 +21,8 @@ internal static class ConsoleReport
         ["SL-COV-002"] = "Unresolved references",
         ["SL-DYN-001"] = "Call through reflection or dynamic",
         ["SL-DATA-001"] = "Database query inside a loop",
+        ["SL-GOV-001"] = "Policy exemption expired",
+        ["SL-GOV-002"] = "Policy exemption matches nothing",
     };
 
     public static IAnsiConsole Create(TextWriter writer, bool noColor, bool redirected)
