@@ -7,23 +7,22 @@
     "failed": []
   },
   "documents": {
-    "total": 19,
-    "analyzed": 19,
-    "generated": 0
+    "total": 27,
+    "analyzed": 27,
+    "generated": 8
   },
-  "compilationErrors": 49,
+  "compilationErrors": 4,
   "references": {
-    "total": 86,
-    "resolved": 22,
-    "ambiguous": 11,
-    "unresolved": 64,
+    "total": 63,
+    "resolved": 58,
+    "ambiguous": 0,
+    "unresolved": 5,
     "unresolvedByReason": {
-      "ambiguous_overload": 11,
-      "compilation_error": 3,
       "dynamic_dispatch": 1,
-      "missing_reference": 49
+      "missing_reference": 3,
+      "reflection": 1
     },
-    "resolvedRatio": 0.2558139534883721
+    "resolvedRatio": 0.9206349206349206
   },
   "limitations": [
     "Safe mode: MSBuild was not evaluated, NuGet packages were referenced as metadata only, source generators did not run, and edges are capped at high confidence. Re-run with --trust for full analysis.",

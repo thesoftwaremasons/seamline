@@ -31,7 +31,7 @@
       "id": "n_e9211788b6a507d0",
       "name": "Shop.Data",
       "kind": "project",
-      "afferentCoupling": 1,
+      "afferentCoupling": 2,
       "efferentCoupling": 0,
       "instability": 0,
       "abstractness": 0,
@@ -43,11 +43,11 @@
       "id": "n_4859c09ecdc38304",
       "name": "Shop.Inventory",
       "kind": "project",
-      "afferentCoupling": 1,
-      "efferentCoupling": 0,
-      "instability": 0,
+      "afferentCoupling": 2,
+      "efferentCoupling": 1,
+      "instability": 0.3333,
       "abstractness": 0.5,
-      "distanceFromMainSequence": 0.5,
+      "distanceFromMainSequence": 0.1667,
       "types": 2,
       "abstractTypes": 1
     },
@@ -56,10 +56,10 @@
       "name": "Shop.Orders",
       "kind": "project",
       "afferentCoupling": 1,
-      "efferentCoupling": 3,
-      "instability": 0.75,
+      "efferentCoupling": 4,
+      "instability": 0.8,
       "abstractness": 0,
-      "distanceFromMainSequence": 0.25,
+      "distanceFromMainSequence": 0.2,
       "types": 5,
       "abstractTypes": 0
     },
@@ -165,7 +165,7 @@
       "id": "n_efd54e4313c8b9ec",
       "name": "Shop.Data",
       "kind": "namespace",
-      "afferentCoupling": 1,
+      "afferentCoupling": 2,
       "efferentCoupling": 0,
       "instability": 0,
       "abstractness": 0,
@@ -177,11 +177,11 @@
       "id": "n_083aa21565e094f4",
       "name": "Shop.Inventory",
       "kind": "namespace",
-      "afferentCoupling": 1,
-      "efferentCoupling": 0,
-      "instability": 0,
+      "afferentCoupling": 2,
+      "efferentCoupling": 1,
+      "instability": 0.3333,
       "abstractness": 0.5,
-      "distanceFromMainSequence": 0.5,
+      "distanceFromMainSequence": 0.1667,
       "types": 2,
       "abstractTypes": 1
     },
@@ -190,10 +190,10 @@
       "name": "Shop.Orders.Application",
       "kind": "namespace",
       "afferentCoupling": 2,
-      "efferentCoupling": 4,
-      "instability": 0.6667,
+      "efferentCoupling": 5,
+      "instability": 0.7143,
       "abstractness": 0,
-      "distanceFromMainSequence": 0.3333,
+      "distanceFromMainSequence": 0.2857,
       "types": 2,
       "abstractTypes": 0
     },
@@ -292,7 +292,7 @@
     {
       "id": "n_b617140366e2256f",
       "name": "Product",
-      "fanIn": 1,
+      "fanIn": 3,
       "fanOut": 0
     },
     {
@@ -304,20 +304,20 @@
     {
       "id": "n_345d8706515ca4ec",
       "name": "StockItem",
-      "fanIn": 1,
+      "fanIn": 2,
       "fanOut": 0
     },
     {
       "id": "n_30387d42ebce1953",
       "name": "IInventoryService",
-      "fanIn": 2,
+      "fanIn": 3,
       "fanOut": 0
     },
     {
       "id": "n_f8b77ad59aef0a54",
       "name": "InventoryService",
       "fanIn": 0,
-      "fanOut": 1
+      "fanOut": 3
     },
     {
       "id": "n_e9910c1ccf6e1578",
@@ -329,7 +329,7 @@
       "id": "n_3e10d9bff2165ad0",
       "name": "OrderService",
       "fanIn": 1,
-      "fanOut": 6
+      "fanOut": 10
     },
     {
       "id": "n_cb44a8c8af16eb19",
@@ -340,7 +340,7 @@
     {
       "id": "n_d413fdb36db2bae2",
       "name": "OrderLine",
-      "fanIn": 1,
+      "fanIn": 2,
       "fanOut": 1
     },
     {
@@ -370,7 +370,7 @@
     {
       "id": "n_e283488b0bf2ad61",
       "name": "PaymentLedger",
-      "fanIn": 0,
+      "fanIn": 1,
       "fanOut": 0
     },
     {
