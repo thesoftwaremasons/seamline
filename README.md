@@ -241,6 +241,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
 | `get_candidate_boundaries` | Candidate modules from clustering code, data and change history, with cohesion, shared tables and split namespaces |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
+| `diff_snapshots` | Architectural drift between two snapshots |
 | `list_snapshots` | Snapshots available, newest first |
 
 Every tool takes an optional `snapshot` id and defaults to the latest one.
@@ -292,7 +293,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | `seamline check` found new findings at or above `--fail-on` |
+| 1 | `seamline check` found new findings at or above `--fail-on`, or `seamline diff --fail-on-drift` found drift |
 | 3 | Analysis failed |
 | 4 | Usage error |
 | 130 | Cancelled |
@@ -310,6 +311,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `dashboard` and `mcp` |
 | `Seamline.Discovery` | Candidate boundaries: Louvain clustering over code, data and git change coupling |
 | `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Drift` | Comparison of two snapshots: dependencies, table access, findings, cycles, coupling and elements |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
 | `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
