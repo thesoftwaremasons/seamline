@@ -1,4 +1,5 @@
 using Seamline.Analysis.DotNet;
+using Seamline.Discovery;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Migration;
@@ -11,6 +12,7 @@ namespace Seamline.Cli;
 internal static class ConsoleReport
 {
     private const int FindingsPerRule = 5;
+    private const int BoundariesShown = 8;
 
     private static readonly Dictionary<string, string> RuleNames = new(StringComparer.Ordinal)
     {
@@ -143,6 +145,54 @@ internal static class ConsoleReport
         console.WriteLine();
         console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), assumptions))
             .Header(Invariant($" Extraction impact: [bold]{Markup.Escape(report.Module)}[/] "))
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static void Boundaries(IAnsiConsole console, BoundaryReport report)
+    {
+        if (report.Candidates.Count == 0)
+        {
+            return;
+        }
+
+        var table = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Candidate")
+            .AddColumn(new TableColumn("Types").RightAligned())
+            .AddColumn(new TableColumn("Cohesion").RightAligned())
+            .AddColumn("Core types")
+            .AddColumn("Shared tables")
+            .AddColumn("Confidence");
+        foreach (var candidate in report.Candidates.Take(BoundariesShown))
+        {
+            table.AddRow(
+                new Markup(Invariant($"[bold]{Markup.Escape(candidate.Name)}[/]")),
+                new Text(Invariant($"{candidate.Types}")),
+                new Markup(Invariant($"{Highlight($"{candidate.Cohesion * 100:0}%", candidate.Cohesion < 0.5)}")),
+                new Text(string.Join(", ", candidate.Core)),
+                new Markup(candidate.SharedTables.Count == 0 ? "[grey]none[/]" : Invariant($"[darkorange]{Markup.Escape(string.Join(", ", candidate.SharedTables))}[/]")),
+                new Text(WireName.Of(candidate.Confidence)));
+        }
+
+        var history = report.Inputs.HistoryUsed
+            ? Invariant($"{report.Inputs.HistoryCommits:N0} commits of git history")
+            : "no git history (add --history)";
+        var notes = new List<IRenderable>
+        {
+            table,
+            new Markup(Invariant($"[grey]Modularity {report.Modularity:0.00} from code dependencies, shared tables and {history}.{(report.Candidates.Count > BoundariesShown ? $" {report.Candidates.Count - BoundariesShown} more in boundaries.json." : string.Empty)}[/]")),
+        };
+        foreach (var split in report.NamespaceSplits.Take(3))
+        {
+            notes.Add(new Markup(Invariant($"[grey]•[/] {Markup.Escape(split.Namespace)} [grey]is split across[/] {Markup.Escape(string.Join(", ", split.Candidates.Select(c => $"{c.Candidate} ({c.Types})")))}")));
+        }
+
+        notes.Add(new Markup(Invariant($"[grey]{Markup.Escape(report.Caveat)}[/]")));
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(notes))
+            .Header(" Candidate boundaries ")
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)
             .Padding(1, 0, 1, 0));

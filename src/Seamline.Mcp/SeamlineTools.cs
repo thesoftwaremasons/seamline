@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
+using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Model;
@@ -299,6 +300,65 @@ public sealed class SeamlineTools(SnapshotStore store)
             Inbound = report.Inbound.Take(Clamp(limit)),
             OutboundTotal = report.Outbound.Count,
             Outbound = report.Outbound.Take(Clamp(limit)),
+        });
+    }
+
+    [McpServerTool(Name = "get_candidate_boundaries", Title = "Candidate module boundaries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Suggests candidate module or service boundaries by clustering types (Louvain) on code dependencies, shared tables and, when the snapshot was analysed with --history, files that change together in git. For each candidate: cohesion, core types, namespaces, tables it owns or shares, and which candidates it depends on. Also lists namespaces split across candidates and coarser or finer alternatives. Pass candidate to list its member types. These are technical boundaries to discuss, not validated bounded contexts.")]
+    public string GetCandidateBoundaries(
+        [Description("Name of one candidate to describe in full, including its member types.")] string? candidate = null,
+        [Description("Granularity; lower gives fewer, larger candidates. When set, boundaries are recomputed from the graph without git history.")] double? resolution = null,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        var stored = Path.Combine(s.Directory, "boundaries.json");
+        BoundaryReport report;
+        if (resolution is null && File.Exists(stored))
+        {
+            using var stream = File.OpenRead(stored);
+            report = JsonSerializer.Deserialize<BoundaryReport>(stream, SeamlineJson.Options)
+                ?? throw new McpException("boundaries.json is empty.");
+        }
+        else
+        {
+            var value = resolution ?? 1.0;
+            if (value is <= 0 or > 10)
+            {
+                throw new McpException("resolution must be greater than 0 and at most 10.");
+            }
+
+            report = BoundaryDiscovery.Discover(s.Graph, s.Manifest.SnapshotId, options: new DiscoveryOptions(value));
+        }
+
+        if (candidate is not null)
+        {
+            return Serialize(report.Candidates.FirstOrDefault(c => string.Equals(c.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                ?? throw new McpException($"No candidate named '{candidate}'. Candidates: {string.Join(", ", report.Candidates.Select(c => c.Name))}."));
+        }
+
+        return Serialize(new
+        {
+            report.Resolution,
+            report.Modularity,
+            report.Inputs,
+            Candidates = report.Candidates.Select(c => new
+            {
+                c.Name,
+                c.Types,
+                c.Cohesion,
+                c.Confidence,
+                c.Core,
+                c.Namespaces,
+                c.Tables,
+                c.SharedTables,
+                c.DependsOn,
+                c.UsedBy,
+            }),
+            Unclustered = report.Unclustered.Select(m => m.Name),
+            report.NamespaceSplits,
+            report.SharedTables,
+            report.Alternatives,
+            report.Caveat,
         });
     }
 

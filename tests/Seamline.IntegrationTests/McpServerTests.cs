@@ -2,6 +2,7 @@ using System.IO.Pipelines;
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
 using Seamline.Cli;
+using Seamline.Discovery;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Mcp;
@@ -22,7 +23,7 @@ public sealed class SnapshotFixture : IAsyncLifetime
     {
         var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
         Result = result;
-        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings, [], CancellationToken.None);
+        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings, [], BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id), CancellationToken.None);
     }
 
     public ValueTask DisposeAsync()
@@ -49,7 +50,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            ["assess_extraction", "explain_dependency", "find_nodes", "get_candidate_boundaries", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -127,6 +128,22 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var kinds = dependencies.RootElement.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("node").GetProperty("kind").GetString()).Distinct().ToList();
         Assert.DoesNotContain("method", kinds);
         Assert.Contains(dependencies.RootElement.GetProperty("dependencies").EnumerateArray(), d => d.GetProperty("node").GetProperty("name").GetString() == "Shop.Inventory");
+    }
+
+    [Fact]
+    public async Task Candidate_boundaries_come_from_the_snapshot()
+    {
+        using var boundaries = await CallAsync("get_candidate_boundaries", []);
+
+        var candidates = boundaries.RootElement.GetProperty("candidates").EnumerateArray().ToList();
+        Assert.NotEmpty(candidates);
+        var payments = candidates.Single(c => c.GetProperty("name").GetString() == "Shop.Payments");
+
+        using var detail = await CallAsync("get_candidate_boundaries", new() { ["candidate"] = "shop.payments" });
+        Assert.Equal(payments.GetProperty("types").GetInt32(), detail.RootElement.GetProperty("members").GetArrayLength());
+
+        using var coarse = await CallAsync("get_candidate_boundaries", new() { ["resolution"] = 0.25 });
+        Assert.True(coarse.RootElement.GetProperty("candidates").GetArrayLength() <= candidates.Count);
     }
 
     [Fact]
