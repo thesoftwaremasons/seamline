@@ -38,6 +38,7 @@ npm run build
 | Policy rules, exemptions or SARIF output | `src/Seamline.Governance` |
 | Comparing snapshots over time | `src/Seamline.Drift` |
 | Anything learned from OpenTelemetry traces | `src/Seamline.Runtime` |
+| How findings appear in VS Code | `editors/vscode` (`npm test`, `npm run package`) |
 | A question an AI agent should be able to ask | `src/Seamline.Mcp/SeamlineTools.cs` |
 
 ## Adding a rule
