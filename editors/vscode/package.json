@@ -1,0 +1,72 @@
+{
+  "name": "seamline",
+  "displayName": "Seamline",
+  "description": "Architecture findings for .NET in the Problems panel: dependency cycles, N+1 queries, policy violations, runtime surprises and extraction risks, with the Seamline dashboard beside your code.",
+  "version": "0.1.0",
+  "publisher": "thesoftwaremasons",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thesoftwaremasons/seamline"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": ["Linters", "Visualization", "Other"],
+  "keywords": ["architecture", "dotnet", "csharp", "dependencies", "microservices"],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/*.sln",
+    "workspaceContains:**/*.slnx",
+    "workspaceContains:**/.seamline/latest.json"
+  ],
+  "contributes": {
+    "commands": [
+      { "command": "seamline.analyze", "title": "Analyze the solution", "category": "Seamline" },
+      { "command": "seamline.refresh", "title": "Reload findings from the latest snapshot", "category": "Seamline" },
+      { "command": "seamline.openDashboard", "title": "Open the dashboard", "category": "Seamline" }
+    ],
+    "configuration": {
+      "title": "Seamline",
+      "properties": {
+        "seamline.command": {
+          "type": "string",
+          "default": "seamline",
+          "markdownDescription": "The `seamline` command. Install it with `dotnet tool install --global Seamline`, or give a full path."
+        },
+        "seamline.target": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "The `.sln`, `.slnx` or `.csproj` to analyze, relative to the workspace folder. Empty picks the only solution in the folder."
+        },
+        "seamline.trust": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Pass `--trust`, which evaluates MSBuild and runs build logic from the repository. Only for code you would build anyway."
+        },
+        "seamline.extraArguments": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "markdownDescription": "More arguments for `seamline analyze`, for example `[\"--extract\", \"Shop.Inventory\", \"--history\"]`."
+        },
+        "seamline.analyzeOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Analyze again when a C# file is saved."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test out/test/*.test.js",
+    "package": "cp ../../LICENSE LICENSE && vsce package --out seamline.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "~1.95.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "~6.0.3"
+  }
+}

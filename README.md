@@ -231,6 +231,10 @@ For working on the dashboard itself, `npm run dev` starts it with a sample snaps
 
 If the repository sits in a folder whose path contains `#` (for example `C:\Users\me\c#workspace`), Vite cannot load the app, and `npm run dev` stops with an explanation. Move the repository, or map the folder to a drive letter first: `subst A: "C:\Users\me\c#workspace"`, then run from `A:\seamline\dashboard`.
 
+### In VS Code
+
+The [VS Code extension](editors/vscode) runs `seamline analyze`, puts every finding that has a source location in the Problems panel at the line that proves it (cycles, N+1 queries, policy violations and extraction risks), reloads when `.seamline/latest.json` changes, and opens this dashboard in a panel beside the code. Build it with `cd editors/vscode && npm ci && npm run package`, then install `seamline.vsix` with **Extensions: Install from VSIX**.
+
 ## Use it in CI
 
 `seamline check` turns the latest snapshot into a pass or fail. It exits with code 1 when there are findings at or above `--fail-on` (`info`, `minor`, `major` or `critical`; default `major`) that are not in the baseline.
@@ -449,6 +453,7 @@ Change a severity with `dotnet_diagnostic.SLCYCLE001.severity = error` in `.edit
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
 | `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `diff`, `history`, `runtime`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
+| `editors/vscode/` | VS Code extension: findings in the Problems panel and the dashboard in a panel |
 
 Engines only see the graph, so another language adapter can feed the same rules.
 
