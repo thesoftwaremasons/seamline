@@ -299,9 +299,10 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `get_dependencies` | What an element uses or is used by, rolled up to its own level |
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
-| `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
 | `get_candidate_boundaries` | Candidate modules from clustering code, data and change history, with cohesion, shared tables and split namespaces |
+| `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
+| `check_policy` | Violations of the repository's architecture policy, after exemptions |
 | `diff_snapshots` | Architectural drift between two snapshots |
 | `list_snapshots` | Snapshots available, newest first |
 
@@ -330,7 +331,6 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `findings.json` | Cycles, coverage problems and dynamic calls, each with severity, confidence and evidence |
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
 | `extraction-<module>.json` | The extraction impact report, readiness and migration plan for each `--extract` module |
-| `extraction-<module>.json` | The extraction impact report for each `--extract` module |
 | `boundaries.json` | Candidate boundaries, split namespaces, shared tables and alternative partitions |
 | `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
@@ -369,14 +369,12 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
-| `Seamline.Migration` | Extraction impact analysis, readiness scoring and migration planning for a proposed service boundary |
-| `Seamline.Mcp` | Read-only MCP server over saved snapshots |
-| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `dashboard` and `mcp` |
 | `Seamline.Discovery` | Candidate boundaries: Louvain clustering over code, data and git change coupling |
-| `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Migration` | Extraction impact analysis, readiness scoring and migration planning for a proposed service boundary |
+| `Seamline.Governance` | Architecture policies (YAML or JSON), exemptions with expiry, and SARIF output |
 | `Seamline.Drift` | Comparison of two snapshots: dependencies, table access, findings, cycles, coupling and elements |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
-| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `dashboard` and `mcp` |
+| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `diff`, `history`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

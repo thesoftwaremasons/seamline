@@ -11,7 +11,7 @@ namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool history, double resolution, bool json, bool noColor, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, IReadOnlyList<string> weights, bool history, double resolution, bool json, bool noColor, CancellationToken cancellationToken)
     {
         NetworkAssumptions assumptions;
         ReadinessWeights readiness;
@@ -101,7 +101,7 @@ internal static class AnalyzeCommand
                     result.Coverage,
                     Nodes = result.Graph.Nodes.Count,
                     Edges = result.Graph.Edges.Count,
-                    Extractions = extractions.Select(e => new { e.Module, e.Summary }),
+                    Extractions = extractions.Select(e => new { e.Module, e.Summary, Readiness = e.Plan?.Readiness.Score }),
                     Boundaries = new { boundaries.Modularity, Candidates = boundaries.Candidates.Select(c => new { c.Name, c.Types, c.Cohesion }) },
                     Findings = findings.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
                 };

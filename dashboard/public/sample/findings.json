@@ -59,25 +59,18 @@
         "edges": [
           "r_066eb2d56a98d31e",
           "r_1263bca0f4e7d4e5",
-          "r_1fb1f6e5b10fcd25",
-          "r_406eeb9fe9c88461",
           "r_41c2349c9163c93e",
-          "r_4a26eea7b9f6d305",
           "r_67207916cd1ce234",
-          "r_6910dda713b3af21",
           "r_8ba9657a6cfb61c3",
           "r_967e533cd214dd73",
           "r_a02a6d176665ae0f",
           "r_b1f090c8b1f11a30",
           "r_b9510d24e8ad2105",
           "r_bd57288871a3e927",
-          "r_c488df6c339ff643",
           "r_d830890e8e25234a",
-          "r_dbe0b3adeac3206e",
           "r_eba3ce2f3942a630",
           "r_ee16f3f3dd315d6e",
-          "r_f3a81423c8057baf",
-          "r_faffba54e264245b"
+          "r_f3a81423c8057baf"
         ]
       },
       "evidence": [
@@ -91,24 +84,17 @@
         "e_68e61fc311aa10c8",
         "e_86bcad4041b6c617",
         "e_88c17af74abd3d94",
-        "e_8c60730299a517d0",
-        "e_8eec26b75049c03f",
         "e_91c3d50b89fe66e2",
         "e_939e03a898b76436",
-        "e_957312ab6ad72692",
         "e_a2afec13c3c01b5d",
-        "e_a74ccabeb84f9d9f",
         "e_abf21b46b7331d20",
         "e_ac62a48e151d09bd",
         "e_aebe1d127d6f35fb",
         "e_bcdff2848e4f8465",
-        "e_d17df3bd4347a93b",
         "e_df86b1799a38d28e",
         "e_e2c5102304cdf03a",
         "e_e4ca1c79b85d6fc0",
-        "e_eb30cfc65b3cdfb2",
-        "e_ef3d3296876aa604",
-        "e_f9f392038d7a0616"
+        "e_ef3d3296876aa604"
       ],
       "evidenceMode": "conjunctive",
       "message": "Shop.Orders.Application → Shop.Orders.Domain → Shop.Orders.Application",
@@ -116,7 +102,7 @@
       "metrics": {
         "cycleSize": 2,
         "edgeCount": 2,
-        "underlyingEdges": 21
+        "underlyingEdges": 14
       },
       "limitations": [
         "Interface and virtual calls are linked to the declared member only."
@@ -124,7 +110,7 @@
       "assumptions": []
     },
     {
-      "id": "f_0dc0e47720f66cbf",
+      "id": "f_ce7ac1ccd457e7bc",
       "ruleId": "SL-DATA-001",
       "title": "Database query inside a loop",
       "category": "data",
@@ -132,15 +118,15 @@
       "confidence": "high",
       "subjects": {
         "nodes": [
-          "n_d9afcfe3bceaf460",
+          "n_9ede1f6a86cd27e2",
           "n_047faa448d01eccf"
         ],
         "edges": [
-          "r_5213693be7e961c1"
+          "r_80cb1bc2f7d6eff4"
         ]
       },
       "evidence": [
-        "e_5d41f3e0ec6903d5"
+        "e_f9c92d5c09f58504"
       ],
       "evidenceMode": "disjunctive",
       "message": "InventoryService.Available reads stock_items inside a foreach loop (src/Shop.Inventory/InventoryService.cs:30:25)",
@@ -158,9 +144,47 @@
       "remediation": "Load the stock_items rows for the whole collection in one query before the loop, for example with Where(x => ids.Contains(x.Id))."
     },
     {
+      "id": "f_0bab93c50bfd7247",
+      "ruleId": "SL-COV-002",
+      "title": "58% of references in Shop.Shared are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_9dc789b5423b33b9"
+        ],
+        "edges": [
+          "r_1c160ced33f7574f",
+          "r_2f796bd61825053c",
+          "r_4651d00f11b66be5",
+          "r_53e40731d81c391f",
+          "r_fe0ed970b2ba4cc0"
+        ]
+      },
+      "evidence": [
+        "e_16caa9785aaf4096",
+        "e_1c0dcb627c2bc94c",
+        "e_272b54a966736e96",
+        "e_5b96b62f7936d0cb",
+        "e_7d645e3db756df95",
+        "e_e1a5ee3983b05bdf",
+        "e_fabcc69cd90ca75d"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "7 of 12 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 12,
+        "unresolvedRatio": 0.5833
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
       "id": "f_2c5345db997117f8",
       "ruleId": "SL-COV-002",
-      "title": "54% of references in Shop.Inventory are unresolved",
+      "title": "50% of references in Shop.Inventory are unresolved",
       "category": "coverage",
       "severity": "minor",
       "confidence": "certain",
@@ -169,30 +193,116 @@
           "n_4859c09ecdc38304"
         ],
         "edges": [
-          "r_01596a8e08ae2292",
           "r_0c3b048ef8cd7985",
           "r_27dd4bef8af6f4e4",
-          "r_8fc2a9bf7217719d",
-          "r_9fc9472c91424891",
+          "r_3f5e2b78653b5044",
+          "r_df3902f5602e0d99",
           "r_ecb3b3a75d1b5bc5",
           "r_f73ecaad8912ba13"
         ]
       },
       "evidence": [
+        "e_0b65d4878e639d98",
         "e_1fd81d427dcd94c3",
-        "e_4d50e27f6835c0fe",
         "e_53b3abcc2beb41c2",
-        "e_9e4f89d08955eabe",
+        "e_57c7eaca0f3ae294",
         "e_a3a8bd0b20c92bb0",
-        "e_acb5af5db446ace8",
-        "e_d3e2f85f782df33c"
+        "e_acb5af5db446ace8"
       ],
       "evidenceMode": "disjunctive",
-      "message": "7 of 13 references could not be resolved.",
+      "message": "6 of 12 references could not be resolved.",
       "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
       "metrics": {
-        "total": 13,
-        "unresolvedRatio": 0.5385
+        "total": 12,
+        "unresolvedRatio": 0.5
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_42c99f8269ac98b5",
+      "ruleId": "SL-COV-002",
+      "title": "70% of references in Shop.Web are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_2b19e775f90edb2c"
+        ],
+        "edges": [
+          "r_0170a6c132d3b7da",
+          "r_0c683e4e485dceac",
+          "r_0d376d61baadde90",
+          "r_231f958ef0855ece",
+          "r_23535c0d3834da98",
+          "r_3d266b360c10f282",
+          "r_5abf86c78afae8c3",
+          "r_622981bf8ecfc135",
+          "r_7681329cd2582495",
+          "r_7a66711e32d7f10a",
+          "r_912ed1d416d79eef",
+          "r_9b08ad4a619e1710",
+          "r_b2b3b24732e3c608",
+          "r_bd12c34795890e64",
+          "r_d6570e220529c472",
+          "r_f1d022f019ed976a"
+        ]
+      },
+      "evidence": [
+        "e_140efe2eefc3aa28",
+        "e_1c73702612893484",
+        "e_3ff772daec83a960",
+        "e_430ec3c580da168d",
+        "e_5b59c53910cb99b8",
+        "e_6317bfee65d23fad",
+        "e_6bc1f021458c4420",
+        "e_6f4e8cddcfe75887",
+        "e_86a1ce26f13fcba3",
+        "e_98ba5c4011633aa4",
+        "e_9f78953a05b40660",
+        "e_ad0bd01cbb41acf5",
+        "e_bf0fe7007ba64752",
+        "e_c4450a24c11b9f32",
+        "e_c6a505194448a936",
+        "e_f43ec3919f636337"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "16 of 23 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 23,
+        "unresolvedRatio": 0.6957
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_54c251de3a6b7af6",
+      "ruleId": "SL-COV-002",
+      "title": "17% of references in Shop.Customers are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_fb5abfa62ac422bc"
+        ],
+        "edges": [
+          "r_3cc26324f67dd821",
+          "r_d06f7c6917382d55"
+        ]
+      },
+      "evidence": [
+        "e_2b8bccc38318b81e",
+        "e_ae751e83b7334125"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "2 of 12 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 12,
+        "unresolvedRatio": 0.1667
       },
       "limitations": [],
       "assumptions": []
@@ -200,7 +310,7 @@
     {
       "id": "f_6f524e38639e984a",
       "ruleId": "SL-COV-002",
-      "title": "50% of references in Shop.Data are unresolved",
+      "title": "14% of references in Shop.Data are unresolved",
       "category": "coverage",
       "severity": "minor",
       "confidence": "certain",
@@ -209,26 +319,60 @@
           "n_e9211788b6a507d0"
         ],
         "edges": [
-          "r_174eb09437808aa0",
-          "r_234af02e00398564",
-          "r_b7e7c266800f9a0b",
-          "r_c6419319ae2c90e3"
+          "r_fd65c0c9ebeeff85"
         ]
       },
       "evidence": [
-        "e_17e292479647e54a",
-        "e_1c04ebd7794a07e9",
-        "e_292851ecfb1b78c1",
-        "e_67a8a6e965c81389",
-        "e_b7f96c120fcc70c7",
-        "e_fbd93f76ce609664"
+        "e_1b7418b1be87aebd"
       ],
       "evidenceMode": "disjunctive",
-      "message": "6 of 12 references could not be resolved.",
+      "message": "1 of 7 references could not be resolved.",
       "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
       "metrics": {
-        "total": 12,
-        "unresolvedRatio": 0.5
+        "total": 7,
+        "unresolvedRatio": 0.1429
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_729a9ac15d765e87",
+      "ruleId": "SL-COV-002",
+      "title": "80% of references in Shop.Payments are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_e9605fb2c475eb16"
+        ],
+        "edges": [
+          "r_09cbab9614a6d85a",
+          "r_10a27e2bc5ecf78e",
+          "r_1f92d9180d0b2eae",
+          "r_353427d9a525dd5a",
+          "r_4f633382961b1131",
+          "r_87c7fa7b2fb46a3e",
+          "r_f0b9da027f419486",
+          "r_fbac325e93c02411"
+        ]
+      },
+      "evidence": [
+        "e_24faa6a22e638249",
+        "e_2a795a4693938d7d",
+        "e_30d572d9432bd796",
+        "e_4474330ffd9ac25a",
+        "e_90e714b97cddaee8",
+        "e_95e3ac629663b6d8",
+        "e_be4e883169daf50a",
+        "e_c4451faad5252490"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "8 of 10 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 10,
+        "unresolvedRatio": 0.8
       },
       "limitations": [],
       "assumptions": []
@@ -261,6 +405,73 @@
       "metrics": {
         "total": 5,
         "unresolvedRatio": 0.6
+      },
+      "limitations": [],
+      "assumptions": []
+    },
+    {
+      "id": "f_dacba8d5c014c9b9",
+      "ruleId": "SL-COV-002",
+      "title": "36% of references in Shop.Orders are unresolved",
+      "category": "coverage",
+      "severity": "minor",
+      "confidence": "certain",
+      "subjects": {
+        "nodes": [
+          "n_382852d5373f62c0"
+        ],
+        "edges": [
+          "r_029eac4e0f721ded",
+          "r_054fc89336aa5825",
+          "r_0ae023799e9f6087",
+          "r_0b7bf934b208a807",
+          "r_0dd06607d9447bee",
+          "r_1c2f60adae8b9d70",
+          "r_30024921f2f3fff6",
+          "r_497afcf46371cd0a",
+          "r_70493e6ad6348951",
+          "r_74ae3b1cf4fb8385",
+          "r_912116ded2424e74",
+          "r_921e312757b9b623",
+          "r_a4bbdace7fce714b",
+          "r_a7dfe5eae9d8482c",
+          "r_b9a752538fceda54",
+          "r_bbbfa858c307034b",
+          "r_bc9dc453b9d58a36",
+          "r_d91c10450b2495ce",
+          "r_decbc74266eb940f",
+          "r_fa60fa033cf305d2"
+        ]
+      },
+      "evidence": [
+        "e_02e2c6edafc8d65e",
+        "e_148416826209f136",
+        "e_2f683f3602bfd331",
+        "e_317885ed5b6c8a24",
+        "e_4d897282ead5de54",
+        "e_51d0dd35f1f9a230",
+        "e_58093d27835211b8",
+        "e_7e43b52bdfb701b0",
+        "e_7f91e5159c2fbe18",
+        "e_8707006bc6e09ef3",
+        "e_88221f085907a324",
+        "e_89d63e0d730dcbac",
+        "e_9b6713433af179d7",
+        "e_aaafbf158690dae4",
+        "e_abc5e474e3f500dd",
+        "e_ae6bf959a88780f2",
+        "e_c58637bbe88f12f0",
+        "e_d985ff2148a7ca21",
+        "e_dbce8a4e26401430",
+        "e_e5b88dc1064bcde8",
+        "e_ee7e295d7b2b764c"
+      ],
+      "evidenceMode": "disjunctive",
+      "message": "21 of 58 references could not be resolved.",
+      "explanation": "Unresolved references are not proof that a dependency is absent. Results for this project undercount its dependencies.",
+      "metrics": {
+        "total": 58,
+        "unresolvedRatio": 0.3621
       },
       "limitations": [],
       "assumptions": []
@@ -322,19 +533,15 @@
         "edges": [
           "r_1263bca0f4e7d4e5",
           "r_41c2349c9163c93e",
-          "r_5ea97981ea83670d",
           "r_8ba9657a6cfb61c3",
           "r_a63ab42c260626c1",
-          "r_a88eb5c39af2b8fe",
           "r_bcab8d14d8707e06",
           "r_bd57288871a3e927"
         ]
       },
       "evidence": [
-        "e_107778bb7ff76a4a",
         "e_2a035435a8677db4",
-        "e_370fe2ed443ca0f3",
-        "e_86df14177fb1e061"
+        "e_370fe2ed443ca0f3"
       ],
       "evidenceMode": "conjunctive",
       "message": "Order → OrderLine → Order",
@@ -342,38 +549,11 @@
       "metrics": {
         "cycleSize": 3,
         "edgeCount": 4,
-        "underlyingEdges": 8
+        "underlyingEdges": 6
       },
       "limitations": [
         "Interface and virtual calls are linked to the declared member only."
       ],
-      "assumptions": []
-    },
-    {
-      "id": "f_c4a45eb0ed91c4c0",
-      "ruleId": "SL-DYN-001",
-      "title": "PluginLoader.Load calls code through reflection",
-      "category": "structure",
-      "severity": "info",
-      "confidence": "medium",
-      "subjects": {
-        "nodes": [
-          "n_b27784a71a37d4db"
-        ],
-        "edges": [
-          "r_cc269bacc15eea8c"
-        ]
-      },
-      "evidence": [
-        "e_243c1addafc9b7b1"
-      ],
-      "evidenceMode": "disjunctive",
-      "message": "PluginLoader.Load → reflection:System.Activator.CreateInstance",
-      "explanation": "The call target is chosen at runtime, so this dependency is invisible to static analysis and to every metric built on it.",
-      "metrics": {
-        "sites": 1
-      },
-      "limitations": [],
       "assumptions": []
     },
     {

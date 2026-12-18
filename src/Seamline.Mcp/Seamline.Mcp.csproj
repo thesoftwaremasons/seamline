@@ -5,5 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Seamline.Migration\Seamline.Migration.csproj" />
     <ProjectReference Include="..\Seamline.Discovery\Seamline.Discovery.csproj" />
+    <ProjectReference Include="..\Seamline.Drift\Seamline.Drift.csproj" />
+    <ProjectReference Include="..\Seamline.Governance\Seamline.Governance.csproj" />
   </ItemGroup>
 </Project>
