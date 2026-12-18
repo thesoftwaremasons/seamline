@@ -2,6 +2,7 @@ using Seamline.Analysis.DotNet;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Migration;
+using Seamline.Runtime;
 using Spectre.Console;
 using Spectre.Console.Rendering;
 using static System.FormattableString;
@@ -21,6 +22,10 @@ internal static class ConsoleReport
         ["SL-COV-002"] = "Unresolved references",
         ["SL-DYN-001"] = "Call through reflection or dynamic",
         ["SL-DATA-001"] = "Database query inside a loop",
+        ["SL-RUN-001"] = "Runtime call missing from the static graph",
+        ["SL-RUN-002"] = "Runtime dependency between services",
+        ["SL-RUN-003"] = "Table access invisible to static analysis",
+        ["SL-RUN-004"] = "Long synchronous call chain",
     };
 
     public static IAnsiConsole Create(TextWriter writer, bool noColor, bool redirected)
@@ -143,6 +148,52 @@ internal static class ConsoleReport
         console.WriteLine();
         console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), assumptions))
             .Header(Invariant($" Extraction impact: [bold]{Markup.Escape(report.Module)}[/] "))
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static void Runtime(IAnsiConsole console, RuntimeReport report)
+    {
+        var i = report.Inputs;
+        var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(3)).AddColumn();
+        grid.AddRow(new Markup("[grey]Traces[/]"), new Markup(Invariant($"[bold]{i.Traces}[/] traces · [bold]{i.Spans}[/] spans · [bold]{i.Services}[/] services · [bold]{i.SpansMappedToCode}[/] spans mapped to code")));
+        grid.AddRow(new Markup("[grey]Method calls[/]"), new Markup(Invariant($"[bold]{report.MethodCallsConfirmed}[/] of {report.MethodCallsObserved} observed calls confirmed by the static graph")));
+        if (report.Calibration is { } c)
+        {
+            grid.AddRow(new Markup("[grey]Round trip[/]"), new Markup(Invariant($"p50 [bold]{c.RoundTripP50Ms:0.##} ms[/] · p99 [bold]{c.RoundTripP99Ms:0.##} ms[/] [grey]from {c.Samples} cross-service calls[/]")));
+        }
+
+        var calls = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Caller").AddColumn("Callee").AddColumn(new TableColumn("Calls").RightAligned()).AddColumn(new TableColumn("p50").RightAligned()).AddColumn(new TableColumn("p99").RightAligned()).AddColumn("In static graph");
+        foreach (var call in report.ServiceCalls)
+        {
+            calls.AddRow(
+                Markup.Escape(call.From),
+                Markup.Escape(call.To),
+                Invariant($"{call.Calls}{(call.Errors > 0 ? $" [red]({call.Errors} failed)[/]" : string.Empty)}"),
+                Invariant($"{call.P50Ms:0.#} ms"),
+                Invariant($"{call.P99Ms:0.#} ms"),
+                call.StaticDependency ? "[green]yes[/]" : "[darkorange]no[/]");
+        }
+
+        var tree = new Tree(new Markup(report.Findings.Count == 0 ? "[green]The traces agree with the static graph.[/]" : Invariant($"[bold]Findings[/] {Counts(report.Findings)}"))).Guide(TreeGuide.Line);
+        foreach (var finding in report.Findings)
+        {
+            var node = tree.AddNode(new Markup(Invariant($"{Badge(finding.Severity)} [bold]{finding.RuleId}[/] {Markup.Escape(finding.Message)}")));
+            if (finding.Remediation is not null)
+            {
+                node.AddNode(new Markup(Invariant($"[grey]→ {Markup.Escape(finding.Remediation)}[/]")));
+            }
+        }
+
+        IRenderable[] rows = report.Calibration is { Assume.Count: > 0 } calibration
+            ? [grid, calls, tree, new Text(string.Empty), new Markup(Markup.Escape($"Use measured latency in extraction models: {string.Join(' ', calibration.Assume.Select(a => $"--assume {a}"))}"), new Style(Color.Grey))]
+            : [grid, calls, tree];
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(rows))
+            .Header(" Runtime evidence ")
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)
             .Padding(1, 0, 1, 0));

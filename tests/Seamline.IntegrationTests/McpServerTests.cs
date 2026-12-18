@@ -6,6 +6,7 @@ using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Mcp;
 using Seamline.Migration;
+using Seamline.Runtime;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -18,11 +19,14 @@ public sealed class SnapshotFixture : IAsyncLifetime
 
     public AnalysisResult Result { get; private set; } = null!;
 
+    public RuntimeReport Runtime { get; private set; } = null!;
+
     public async ValueTask InitializeAsync()
     {
         var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
         Result = result;
-        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings, [], CancellationToken.None);
+        Runtime = RuntimeAnalyzer.Analyze(result.Graph, result.Snapshot.Id, TraceReader.Read([Fixture.Traces]));
+        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings.With(Runtime.Findings), [], Runtime, CancellationToken.None);
     }
 
     public ValueTask DisposeAsync()
@@ -49,7 +53,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "get_runtime_evidence", "list_findings", "list_snapshots"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -108,6 +112,20 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         Assert.Equal(100, distributed.GetProperty("assumptions").GetProperty("loopIterations").GetInt32());
         Assert.Equal(500, distributed.GetProperty("entries")[0].GetProperty("addedLatencyP50Ms").GetDouble());
         Assert.Contains(report.RootElement.GetProperty("findings").EnumerateArray(), f => f.GetProperty("ruleId").GetString() == "SL-DIST-001");
+    }
+
+    [Fact]
+    public async Task Runtime_evidence_is_served_from_the_snapshot()
+    {
+        using var evidence = await CallAsync("get_runtime_evidence", []);
+
+        var root = evidence.RootElement;
+        Assert.Equal(snapshot.Runtime.Inputs.Spans, root.GetProperty("inputs").GetProperty("spans").GetInt32());
+        Assert.Equal(["rtt=3", "rtt-p99=4"], root.GetProperty("calibration").GetProperty("assume").EnumerateArray().Select(a => a.GetString()));
+        Assert.Contains(root.GetProperty("findings").EnumerateArray(), f => f.GetProperty("ruleId").GetString() == "SL-RUN-003");
+
+        using var finding = await CallAsync("get_finding", new() { ["id"] = snapshot.Runtime.Findings.First(f => f.RuleId == "SL-RUN-001").Id });
+        Assert.Equal("SL-RUN-001", finding.RootElement.GetProperty("ruleId").GetString());
     }
 
     [Fact]

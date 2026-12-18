@@ -4,5 +4,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Seamline.Migration\Seamline.Migration.csproj" />
+    <ProjectReference Include="..\Seamline.Runtime\Seamline.Runtime.csproj" />
   </ItemGroup>
 </Project>

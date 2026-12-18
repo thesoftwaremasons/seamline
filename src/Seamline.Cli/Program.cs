@@ -24,6 +24,14 @@ var assume = new Option<string[]>("--assume")
 {
     Description = "Override a distributed-systems assumption used by --extract, as key=value. Keys: rtt (ms, default 2), rtt-p99 (ms, 25), loop-iterations (10), availability (99.95%), call-failure-rate (0.01%), latency-budget (ms, 100), availability-target (99.9%). Repeatable.",
 };
+var traces = new Option<string[]>("--traces")
+{
+    Description = "OpenTelemetry traces exported as OTLP JSON (a file or JSON lines). Observed calls, service hops and table access are checked against the static graph and written to runtime.json. Repeatable.",
+};
+var serviceMap = new Option<string[]>("--service-map")
+{
+    Description = "Map an OpenTelemetry service.name to a project, as service=Project, when the names differ. Repeatable.",
+};
 var noColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling. Also honoured through the NO_COLOR environment variable." };
 var format = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
 format.AcceptOnlyFromAmong("text", "json");
@@ -36,6 +44,8 @@ var analyze = new Command("analyze", "Analyze a .NET solution and write a snapsh
     output,
     extract,
     assume,
+    traces,
+    serviceMap,
     format,
     noColor,
 };
@@ -46,6 +56,8 @@ analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
     result.GetValue(output),
     result.GetValue(extract) ?? [],
     result.GetValue(assume) ?? [],
+    result.GetValue(traces) ?? [],
+    result.GetValue(serviceMap) ?? [],
     result.GetValue(format) == "json",
     result.GetValue(noColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR")),
     cancellationToken));
@@ -119,5 +131,37 @@ check.SetAction((result, _) => CheckCommand.RunAsync(
     result.GetValue(checkFormat) == "json",
     result.GetValue(checkNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
 
-var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, dashboard, mcp };
+var runtimePath = new Argument<string>("path")
+{
+    Description = "A folder that holds a .seamline snapshot folder, or the .seamline folder itself.",
+    DefaultValueFactory = _ => ".",
+};
+var runtimeSnapshot = new Option<string?>("--snapshot") { Description = "The snapshot to compare the traces with. Defaults to the latest." };
+var runtimeTraces = new Option<string[]>("--traces")
+{
+    Description = "OpenTelemetry traces exported as OTLP JSON (a file or JSON lines). Repeatable.",
+    Required = true,
+};
+var runtimeServiceMap = new Option<string[]>("--service-map") { Description = "Map an OpenTelemetry service.name to a project, as service=Project. Repeatable." };
+var runtimeFormat = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
+runtimeFormat.AcceptOnlyFromAmong("text", "json");
+var runtimeNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
+var runtimeCommand = new Command("runtime", "Compare OpenTelemetry traces with a saved snapshot: calls the static graph missed, hidden service dependencies, tables, long synchronous chains and measured round trips. Read-only.")
+{
+    runtimePath,
+    runtimeSnapshot,
+    runtimeTraces,
+    runtimeServiceMap,
+    runtimeFormat,
+    runtimeNoColor,
+};
+runtimeCommand.SetAction((result, _) => RuntimeCommand.RunAsync(
+    result.GetValue(runtimePath)!,
+    result.GetValue(runtimeSnapshot),
+    result.GetValue(runtimeTraces) ?? [],
+    result.GetValue(runtimeServiceMap) ?? [],
+    result.GetValue(runtimeFormat) == "json",
+    result.GetValue(runtimeNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
+
+var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, runtimeCommand, dashboard, mcp };
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

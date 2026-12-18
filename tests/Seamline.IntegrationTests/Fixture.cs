@@ -8,6 +8,8 @@ public static class Fixture
 {
     public static string SampleApplication { get; } = Path.Combine(RepositoryRoot(), "fixtures", "SampleApplication", "SampleApplication.slnx");
 
+    public static string Traces { get; } = Path.Combine(RepositoryRoot(), "fixtures", "traces", "shop.otlp.json");
+
     public static async Task<(AnalysisResult Result, FindingsDocument Findings)> AnalyzeAsync(AnalysisMode mode)
     {
         var result = await DotNetAnalyzer.AnalyzeAsync(SampleApplication, mode, TestContext.Current.CancellationToken);
