@@ -1,5 +1,6 @@
 using Seamline.Analysis.DotNet;
 using Seamline.Cli;
+using Seamline.Discovery;
 using Seamline.Graph.Model;
 using Seamline.Mcp;
 
@@ -12,14 +13,14 @@ public sealed class DiffCommandTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
-        await SnapshotWriter.WriteAsync(_root, "SampleApplication.slnx", result, findings, [], CancellationToken.None);
+        await SnapshotWriter.WriteAsync(_root, "SampleApplication.slnx", result, findings, [], BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id), null, CancellationToken.None);
         await Task.Delay(20, TestContext.Current.CancellationToken);
 
         var (changed, changedFindings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
         var payments = changed.Graph.Nodes.Single(n => n.Kind == NodeKind.Project && n.Name == "Shop.Payments");
         var web = changed.Graph.Nodes.Single(n => n.Kind == NodeKind.Project && n.Name == "Shop.Web");
         changed.Graph.AddOccurrence(payments.Id, EdgeKind.DependsOn, web.Id, changed.Graph.Evidence.First());
-        await SnapshotWriter.WriteAsync(_root, "SampleApplication.slnx", changed with { Snapshot = changed.Snapshot with { Id = "s_changed" } }, changedFindings, [], CancellationToken.None);
+        await SnapshotWriter.WriteAsync(_root, "SampleApplication.slnx", changed with { Snapshot = changed.Snapshot with { Id = "s_changed" } }, changedFindings, [], BoundaryDiscovery.Discover(changed.Graph, "s_changed"), null, CancellationToken.None);
     }
 
     [Fact]

@@ -43,7 +43,7 @@
       "id": "n_4859c09ecdc38304",
       "name": "Shop.Inventory",
       "kind": "project",
-      "afferentCoupling": 2,
+      "afferentCoupling": 1,
       "efferentCoupling": 0,
       "instability": 0,
       "abstractness": 0.5,
@@ -56,10 +56,10 @@
       "name": "Shop.Orders",
       "kind": "project",
       "afferentCoupling": 1,
-      "efferentCoupling": 4,
-      "instability": 0.8,
+      "efferentCoupling": 3,
+      "instability": 0.75,
       "abstractness": 0,
-      "distanceFromMainSequence": 0.2,
+      "distanceFromMainSequence": 0.25,
       "types": 5,
       "abstractTypes": 0
     },
@@ -177,7 +177,7 @@
       "id": "n_083aa21565e094f4",
       "name": "Shop.Inventory",
       "kind": "namespace",
-      "afferentCoupling": 2,
+      "afferentCoupling": 1,
       "efferentCoupling": 0,
       "instability": 0,
       "abstractness": 0.5,
@@ -190,10 +190,10 @@
       "name": "Shop.Orders.Application",
       "kind": "namespace",
       "afferentCoupling": 2,
-      "efferentCoupling": 5,
-      "instability": 0.7143,
+      "efferentCoupling": 4,
+      "instability": 0.6667,
       "abstractness": 0,
-      "distanceFromMainSequence": 0.2857,
+      "distanceFromMainSequence": 0.3333,
       "types": 2,
       "abstractTypes": 0
     },
@@ -310,7 +310,7 @@
     {
       "id": "n_30387d42ebce1953",
       "name": "IInventoryService",
-      "fanIn": 3,
+      "fanIn": 2,
       "fanOut": 0
     },
     {
@@ -329,7 +329,7 @@
       "id": "n_3e10d9bff2165ad0",
       "name": "OrderService",
       "fanIn": 1,
-      "fanOut": 9
+      "fanOut": 6
     },
     {
       "id": "n_cb44a8c8af16eb19",
@@ -340,7 +340,7 @@
     {
       "id": "n_d413fdb36db2bae2",
       "name": "OrderLine",
-      "fanIn": 2,
+      "fanIn": 1,
       "fanOut": 1
     },
     {
@@ -370,7 +370,7 @@
     {
       "id": "n_e283488b0bf2ad61",
       "name": "PaymentLedger",
-      "fanIn": 1,
+      "fanIn": 0,
       "fanOut": 0
     },
     {

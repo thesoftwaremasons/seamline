@@ -40,6 +40,18 @@ resolution.Validators.Add(r =>
         r.AddError("--resolution must be greater than 0 and at most 10.");
     }
 });
+var readinessWeight = new Option<string[]>("--readiness-weight")
+{
+    Description = "Change how much a readiness factor counts, as key=value. Keys and defaults: coupling=3, data=3, transactions=2, runtime=2, tests=1, deployment=1. Repeatable.",
+};
+var traces = new Option<string[]>("--traces")
+{
+    Description = "OpenTelemetry traces exported as OTLP JSON (a file or JSON lines). Observed calls, service hops and table access are checked against the static graph and written to runtime.json. Repeatable.",
+};
+var serviceMap = new Option<string[]>("--service-map")
+{
+    Description = "Map an OpenTelemetry service.name to a project, as service=Project, when the names differ. Repeatable.",
+};
 var noColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling. Also honoured through the NO_COLOR environment variable." };
 var format = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
 format.AcceptOnlyFromAmong("text", "json");
@@ -54,6 +66,9 @@ var analyze = new Command("analyze", "Analyze a .NET solution and write a snapsh
     assume,
     history,
     resolution,
+    readinessWeight,
+    traces,
+    serviceMap,
     format,
     noColor,
 };
@@ -64,8 +79,11 @@ analyze.SetAction((result, cancellationToken) => AnalyzeCommand.RunAsync(
     result.GetValue(output),
     result.GetValue(extract) ?? [],
     result.GetValue(assume) ?? [],
+    result.GetValue(readinessWeight) ?? [],
     result.GetValue(history),
     result.GetValue(resolution),
+    result.GetValue(traces) ?? [],
+    result.GetValue(serviceMap) ?? [],
     result.GetValue(format) == "json",
     result.GetValue(noColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR")),
     cancellationToken));
@@ -182,5 +200,84 @@ plan.SetAction((result, _) => PlanCommand.RunAsync(
     result.GetValue(planFormat)!,
     result.GetValue(planNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
 
-var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, plan, dashboard, mcp };
+var diffPath = new Argument<string>("path")
+{
+    Description = "A folder that holds a .seamline snapshot folder, or the .seamline folder itself.",
+    DefaultValueFactory = _ => ".",
+};
+var diffBase = new Option<string?>("--base") { Description = "Snapshot to compare from: an id, a snapshot folder, or a folder with a .seamline folder (its latest snapshot). Defaults to the snapshot before head." };
+var diffHead = new Option<string?>("--head") { Description = "Snapshot to compare to, in the same forms as --base. Defaults to the latest." };
+var diffFormat = new Option<string>("--format") { Description = "Output format. markdown suits a pull request comment.", DefaultValueFactory = _ => "text" };
+diffFormat.AcceptOnlyFromAmong("text", "json", "markdown");
+var failOnDrift = new Option<bool>("--fail-on-drift") { Description = "Exit with code 1 when head adds project or namespace dependencies, table access, cycles or findings." };
+var diffNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
+var diff = new Command("diff", "Show how the architecture changed between two snapshots: dependencies, table access, cycles, findings and coupling. Read-only.")
+{
+    diffPath,
+    diffBase,
+    diffHead,
+    diffFormat,
+    failOnDrift,
+    diffNoColor,
+};
+diff.SetAction((result, _) => DiffCommand.RunAsync(
+    result.GetValue(diffPath)!,
+    result.GetValue(diffBase),
+    result.GetValue(diffHead),
+    result.GetValue(diffFormat)!,
+    result.GetValue(failOnDrift),
+    result.GetValue(diffNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
+
+var historyPath = new Argument<string>("path")
+{
+    Description = "A folder that holds a .seamline snapshot folder, or the .seamline folder itself.",
+    DefaultValueFactory = _ => ".",
+};
+var historyFormat = new Option<string>("--format") { Description = "Output format.", DefaultValueFactory = _ => "text" };
+historyFormat.AcceptOnlyFromAmong("text", "json");
+var historyNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
+var historyCommand = new Command("history", "List every saved snapshot, oldest first, with its size, resolved references, cycles and findings, to see the architecture's trend.")
+{
+    historyPath,
+    historyFormat,
+    historyNoColor,
+};
+historyCommand.SetAction(result => DiffCommand.History(
+    result.GetValue(historyPath)!,
+    result.GetValue(historyFormat) == "json",
+    result.GetValue(historyNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
+
+var runtimePath = new Argument<string>("path")
+{
+    Description = "A folder that holds a .seamline snapshot folder, or the .seamline folder itself.",
+    DefaultValueFactory = _ => ".",
+};
+var runtimeSnapshot = new Option<string?>("--snapshot") { Description = "The snapshot to compare the traces with. Defaults to the latest." };
+var runtimeTraces = new Option<string[]>("--traces")
+{
+    Description = "OpenTelemetry traces exported as OTLP JSON (a file or JSON lines). Repeatable.",
+    Required = true,
+};
+var runtimeServiceMap = new Option<string[]>("--service-map") { Description = "Map an OpenTelemetry service.name to a project, as service=Project. Repeatable." };
+var runtimeFormat = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
+runtimeFormat.AcceptOnlyFromAmong("text", "json");
+var runtimeNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
+var runtimeCommand = new Command("runtime", "Compare OpenTelemetry traces with a saved snapshot: calls the static graph missed, hidden service dependencies, tables, long synchronous chains and measured round trips. Read-only.")
+{
+    runtimePath,
+    runtimeSnapshot,
+    runtimeTraces,
+    runtimeServiceMap,
+    runtimeFormat,
+    runtimeNoColor,
+};
+runtimeCommand.SetAction((result, _) => RuntimeCommand.RunAsync(
+    result.GetValue(runtimePath)!,
+    result.GetValue(runtimeSnapshot),
+    result.GetValue(runtimeTraces) ?? [],
+    result.GetValue(runtimeServiceMap) ?? [],
+    result.GetValue(runtimeFormat) == "json",
+    result.GetValue(runtimeNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
+
+var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, plan, diff, historyCommand, runtimeCommand, dashboard, mcp };
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

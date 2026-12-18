@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
 using Seamline.Cli;
+using Seamline.Discovery;
 
 namespace Seamline.IntegrationTests;
 
@@ -11,7 +12,7 @@ public sealed class PolicyCheckTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
-        await SnapshotWriter.WriteAsync(Path.Combine(_root, ".seamline"), "SampleApplication.slnx", result, findings, [], CancellationToken.None);
+        await SnapshotWriter.WriteAsync(Path.Combine(_root, ".seamline"), "SampleApplication.slnx", result, findings, [], BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id), null, CancellationToken.None);
     }
 
     [Fact]

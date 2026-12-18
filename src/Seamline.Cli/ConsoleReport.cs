@@ -26,6 +26,10 @@ internal static class ConsoleReport
         ["SL-DATA-001"] = "Database query inside a loop",
         ["SL-GOV-001"] = "Policy exemption expired",
         ["SL-GOV-002"] = "Policy exemption matches nothing",
+        ["SL-RUN-001"] = "Runtime call missing from the static graph",
+        ["SL-RUN-002"] = "Runtime dependency between services",
+        ["SL-RUN-003"] = "Table access invisible to static analysis",
+        ["SL-RUN-004"] = "Long synchronous call chain",
     };
 
     public static IAnsiConsole Create(TextWriter writer, bool noColor, bool redirected)
@@ -200,6 +204,140 @@ internal static class ConsoleReport
         console.WriteLine();
         console.Write(new Panel(new Rows(notes))
             .Header(" Candidate boundaries ")
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static void Ranking(IAnsiConsole console, IReadOnlyList<RankedExtraction> ranking)
+    {
+        var table = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn(new TableColumn("#").RightAligned())
+            .AddColumn("Module")
+            .AddColumn(new TableColumn("Readiness").RightAligned())
+            .AddColumn("Band")
+            .AddColumn(new TableColumn("Blockers").RightAligned())
+            .AddColumn(new TableColumn("Steps").RightAligned());
+        foreach (var r in ranking)
+        {
+            table.AddRow(
+                new Text(Invariant($"{r.Rank}")),
+                new Markup(Invariant($"[bold]{Markup.Escape(r.Module)}[/]")),
+                new Text(Invariant($"{r.Score}/100")),
+                new Markup(BandMarkup(r.Band)),
+                Number(r.Blockers.Count),
+                new Text(Invariant($"{r.Steps}")));
+        }
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(table, new Markup("[grey]Ordered by blockers, then readiness. Show one plan with --module, or all with --format markdown.[/]")))
+            .Header(" Proposed extraction order ")
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static void Plan(IAnsiConsole console, MigrationPlan plan)
+    {
+        var r = plan.Readiness;
+        var factors = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Factor")
+            .AddColumn(new TableColumn("Score").RightAligned())
+            .AddColumn(new TableColumn("Weight").RightAligned())
+            .AddColumn("Evidence");
+        foreach (var f in r.Factors)
+        {
+            factors.AddRow(
+                new Text(f.Name),
+                new Markup(f.Score is { } score ? Highlight(Invariant($"{score * 100:0}%"), score < 0.5) : "[grey]not scored[/]"),
+                new Text(Invariant($"{f.Weight:0.#}")),
+                new Text(f.Detail));
+        }
+
+        var steps = new Tree(new Markup("[bold]Steps[/]")).Guide(TreeGuide.Line);
+        foreach (var phase in plan.Steps.GroupBy(s => s.Phase))
+        {
+            var node = steps.AddNode(new Markup(Invariant($"[bold]{Markup.Escape(phase.Key)}[/]")));
+            foreach (var step in phase)
+            {
+                var item = node.AddNode(new Markup(Invariant($"{step.Order}. {Markup.Escape(step.Title)} [grey]({Markup.Escape(step.Pattern)}, effort {step.Effort})[/]")));
+                foreach (var task in step.Tasks)
+                {
+                    item.AddNode(new Markup(Invariant($"[grey]{Markup.Escape(task)}[/]")));
+                }
+            }
+        }
+
+        var rows = new List<IRenderable> { new Markup(Invariant($"Readiness {Score(r)}")), factors };
+        if (r.Blockers.Count > 0)
+        {
+            rows.Add(new Markup(Invariant($"[bold red]Blockers[/] {Markup.Escape(string.Join("; ", r.Blockers))}")));
+        }
+
+        rows.Add(new Text(string.Empty));
+        rows.Add(steps);
+        rows.Add(new Text(string.Empty));
+        rows.Add(new Markup(Invariant($"[grey]{Markup.Escape(plan.Caveat)}[/]")));
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(rows))
+            .Header(Invariant($" Migration plan: [bold]{Markup.Escape(plan.Module)}[/] "))
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    private static string Score(ReadinessAssessment r) =>
+        Invariant($"[bold]{r.Score}/100[/] {BandMarkup(r.Band)}");
+
+    private static string BandMarkup(string band) => band switch
+    {
+        "ready" => "[green]ready[/]",
+        "needs_preparation" => "[yellow]needs preparation[/]",
+        _ => "[red]not ready[/]",
+    };
+
+    public static void Runtime(IAnsiConsole console, RuntimeReport report)
+    {
+        var i = report.Inputs;
+        var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(3)).AddColumn();
+        grid.AddRow(new Markup("[grey]Traces[/]"), new Markup(Invariant($"[bold]{i.Traces}[/] traces · [bold]{i.Spans}[/] spans · [bold]{i.Services}[/] services · [bold]{i.SpansMappedToCode}[/] spans mapped to code")));
+        grid.AddRow(new Markup("[grey]Method calls[/]"), new Markup(Invariant($"[bold]{report.MethodCallsConfirmed}[/] of {report.MethodCallsObserved} observed calls confirmed by the static graph")));
+        if (report.Calibration is { } c)
+        {
+            grid.AddRow(new Markup("[grey]Round trip[/]"), new Markup(Invariant($"p50 [bold]{c.RoundTripP50Ms:0.##} ms[/] · p99 [bold]{c.RoundTripP99Ms:0.##} ms[/] [grey]from {c.Samples} cross-service calls[/]")));
+        }
+
+        var calls = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Caller").AddColumn("Callee").AddColumn(new TableColumn("Calls").RightAligned()).AddColumn(new TableColumn("p50").RightAligned()).AddColumn(new TableColumn("p99").RightAligned()).AddColumn("In static graph");
+        foreach (var call in report.ServiceCalls)
+        {
+            calls.AddRow(
+                Markup.Escape(call.From),
+                Markup.Escape(call.To),
+                Invariant($"{call.Calls}{(call.Errors > 0 ? $" [red]({call.Errors} failed)[/]" : string.Empty)}"),
+                Invariant($"{call.P50Ms:0.#} ms"),
+                Invariant($"{call.P99Ms:0.#} ms"),
+                call.StaticDependency ? "[green]yes[/]" : "[darkorange]no[/]");
+        }
+
+        var tree = new Tree(new Markup(report.Findings.Count == 0 ? "[green]The traces agree with the static graph.[/]" : Invariant($"[bold]Findings[/] {Counts(report.Findings)}"))).Guide(TreeGuide.Line);
+        foreach (var finding in report.Findings)
+        {
+            var node = tree.AddNode(new Markup(Invariant($"{Badge(finding.Severity)} [bold]{finding.RuleId}[/] {Markup.Escape(finding.Message)}")));
+            if (finding.Remediation is not null)
+            {
+                node.AddNode(new Markup(Invariant($"[grey]→ {Markup.Escape(finding.Remediation)}[/]")));
+            }
+        }
+
+        IRenderable[] rows = report.Calibration is { Assume.Count: > 0 } calibration
+            ? [grid, calls, tree, new Text(string.Empty), new Markup(Markup.Escape($"Use measured latency in extraction models: {string.Join(' ', calibration.Assume.Select(a => $"--assume {a}"))}"), new Style(Color.Grey))]
+            : [grid, calls, tree];
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(rows))
+            .Header(" Runtime evidence ")
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)
             .Padding(1, 0, 1, 0));
