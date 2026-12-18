@@ -56,3 +56,18 @@ jobs:
         with:
           name: seamline-vscode
           path: editors/vscode/seamline.vsix
+
+  visualstudio:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build editors/visualstudio/Seamline.VisualStudio.slnx --configuration Release
+      - run: dotnet test --solution editors/visualstudio/Seamline.VisualStudio.slnx --configuration Release --no-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seamline-visualstudio
+          path: editors/visualstudio/src/Seamline.VisualStudio/bin/Release/**/*.vsix
+          if-no-files-found: error
