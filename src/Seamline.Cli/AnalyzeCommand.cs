@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
+using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Serialization;
@@ -10,7 +11,7 @@ namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool json, bool noColor, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, bool history, double resolution, bool json, bool noColor, CancellationToken cancellationToken)
     {
         NetworkAssumptions assumptions;
         try
@@ -37,6 +38,7 @@ internal static class AnalyzeCommand
             AnalysisResult result = null!;
             FindingsDocument findings = null!;
             var extractions = new List<ExtractionReport>();
+            BoundaryReport boundaries = null!;
             string? missing = null;
             string directory = string.Empty;
 
@@ -58,9 +60,19 @@ internal static class AnalyzeCommand
                     extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
                 }
 
+                var changes = default(ChangeHistory);
+                if (history)
+                {
+                    report("Reading git history");
+                    changes = await ChangeHistory.ReadAsync(Path.GetDirectoryName(input)!, cancellationToken).ConfigureAwait(false);
+                }
+
+                report("Discovering candidate boundaries");
+                boundaries = BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id, changes, new DiscoveryOptions(resolution));
+
                 report("Writing snapshot");
                 var outputRoot = output ?? Path.Combine(Path.GetDirectoryName(input)!, ".seamline");
-                directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, cancellationToken).ConfigureAwait(false);
+                directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, boundaries, cancellationToken).ConfigureAwait(false);
             }
 
             if (json || !console.Profile.Capabilities.Interactive)
@@ -88,6 +100,7 @@ internal static class AnalyzeCommand
                     Nodes = result.Graph.Nodes.Count,
                     Edges = result.Graph.Edges.Count,
                     Extractions = extractions.Select(e => new { e.Module, e.Summary }),
+                    Boundaries = new { boundaries.Modularity, Candidates = boundaries.Candidates.Select(c => new { c.Name, c.Types, c.Cohesion }) },
                     Findings = findings.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
                 };
                 Console.WriteLine(JsonSerializer.Serialize(summary, SeamlineJson.Options));
@@ -96,6 +109,7 @@ internal static class AnalyzeCommand
             {
                 ConsoleReport.Summary(console, Path.GetFileName(input), result, findings);
                 ConsoleReport.Findings(console, findings, directory);
+                ConsoleReport.Boundaries(console, boundaries);
                 extractions.ForEach(e => ConsoleReport.Extraction(console, e));
                 console.MarkupLine(Markup.Escape($"Open it in the dashboard: seamline dashboard \"{Path.GetDirectoryName(Path.GetDirectoryName(directory))}\""));
             }
