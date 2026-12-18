@@ -1,0 +1,650 @@
+{
+  "schema": "urn:seamline:schema:boundaries:0.1.0",
+  "schemaVersion": "0.1.0",
+  "snapshotId": "s_764df8653df7de32",
+  "resolution": 1,
+  "modularity": 0.419,
+  "inputs": {
+    "types": 26,
+    "tables": 3,
+    "codeLinks": 34,
+    "dataLinks": 4,
+    "historyUsed": false,
+    "historyCommits": 0,
+    "historyLinks": 0
+  },
+  "candidates": [
+    {
+      "id": "b_b0e63b82beacfd09",
+      "name": "Shop.Customers + Shop.Shared",
+      "confidence": "medium",
+      "cohesion": 0.6364,
+      "types": 8,
+      "core": [
+        "CustomerProfile",
+        "LoyaltyAccount",
+        "IEntity"
+      ],
+      "projects": [
+        "Shop.Broken",
+        "Shop.Customers",
+        "Shop.Shared",
+        "Shop.Web"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Shared",
+          "types": 3
+        },
+        {
+          "namespace": "<global>",
+          "types": 1
+        },
+        {
+          "namespace": "Shop.Broken",
+          "types": 1
+        },
+        {
+          "namespace": "Shop.Customers.Loyalty",
+          "types": 1
+        },
+        {
+          "namespace": "Shop.Customers.Notifications",
+          "types": 1
+        },
+        {
+          "namespace": "Shop.Customers.Profiles",
+          "types": 1
+        }
+      ],
+      "tables": [],
+      "sharedTables": [],
+      "dependsOn": [
+        {
+          "candidate": "Shop.Orders",
+          "weight": 4
+        },
+        {
+          "candidate": "Shop.Inventory",
+          "weight": 1
+        }
+      ],
+      "usedBy": [
+        {
+          "candidate": "Shop.Orders",
+          "weight": 3
+        }
+      ],
+      "internal": {
+        "code": 14,
+        "data": 0,
+        "history": 0,
+        "total": 14
+      },
+      "external": {
+        "code": 8,
+        "data": 0,
+        "history": 0,
+        "total": 8
+      },
+      "members": [
+        {
+          "id": "n_d1a47a6acbedb2e0",
+          "name": "Program",
+          "kind": "class",
+          "namespace": "<global>",
+          "project": "Shop.Web"
+        },
+        {
+          "id": "n_7eb8262e5d788447",
+          "name": "BrokenFeature",
+          "kind": "class",
+          "namespace": "Shop.Broken",
+          "project": "Shop.Broken"
+        },
+        {
+          "id": "n_195806c90a78062d",
+          "name": "LoyaltyAccount",
+          "kind": "class",
+          "namespace": "Shop.Customers.Loyalty",
+          "project": "Shop.Customers"
+        },
+        {
+          "id": "n_67f68a64ae09cec7",
+          "name": "LoyaltyNotifier",
+          "kind": "class",
+          "namespace": "Shop.Customers.Notifications",
+          "project": "Shop.Customers"
+        },
+        {
+          "id": "n_824911ce223d888a",
+          "name": "CustomerProfile",
+          "kind": "class",
+          "namespace": "Shop.Customers.Profiles",
+          "project": "Shop.Customers"
+        },
+        {
+          "id": "n_4396a57af098a174",
+          "name": "IEntity",
+          "kind": "interface",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        },
+        {
+          "id": "n_1a4d8acd7fd40082",
+          "name": "Repository<T>",
+          "kind": "class",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        },
+        {
+          "id": "n_787da5ac6ac3469b",
+          "name": "TextExtensions",
+          "kind": "class",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        }
+      ]
+    },
+    {
+      "id": "b_2f891b7bceea1a4c",
+      "name": "Shop.Orders",
+      "confidence": "medium",
+      "cohesion": 0.614,
+      "types": 5,
+      "core": [
+        "OrderService",
+        "Order",
+        "OrderLine"
+      ],
+      "projects": [
+        "Shop.Orders",
+        "Shop.Payments"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Orders.Application",
+          "types": 2
+        },
+        {
+          "namespace": "Shop.Orders.Domain",
+          "types": 2
+        },
+        {
+          "namespace": "Shop.Payments",
+          "types": 1
+        }
+      ],
+      "tables": [
+        "Orders"
+      ],
+      "sharedTables": [
+        "Products"
+      ],
+      "dependsOn": [
+        {
+          "candidate": "Shop.Shared",
+          "weight": 6
+        },
+        {
+          "candidate": "Shop.Data",
+          "weight": 4
+        },
+        {
+          "candidate": "Shop.Customers + Shop.Shared",
+          "weight": 3
+        },
+        {
+          "candidate": "Shop.Inventory",
+          "weight": 3
+        },
+        {
+          "candidate": "Shop.Payments",
+          "weight": 1
+        }
+      ],
+      "usedBy": [
+        {
+          "candidate": "Shop.Customers + Shop.Shared",
+          "weight": 4
+        }
+      ],
+      "internal": {
+        "code": 34,
+        "data": 1,
+        "history": 0,
+        "total": 35
+      },
+      "external": {
+        "code": 21,
+        "data": 1,
+        "history": 0,
+        "total": 22
+      },
+      "members": [
+        {
+          "id": "n_e9910c1ccf6e1578",
+          "name": "OrderPolicy",
+          "kind": "class",
+          "namespace": "Shop.Orders.Application",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_3e10d9bff2165ad0",
+          "name": "OrderService",
+          "kind": "class",
+          "namespace": "Shop.Orders.Application",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_cb44a8c8af16eb19",
+          "name": "Order",
+          "kind": "class",
+          "namespace": "Shop.Orders.Domain",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_d413fdb36db2bae2",
+          "name": "OrderLine",
+          "kind": "class",
+          "namespace": "Shop.Orders.Domain",
+          "project": "Shop.Orders"
+        },
+        {
+          "id": "n_e283488b0bf2ad61",
+          "name": "PaymentLedger",
+          "kind": "class",
+          "namespace": "Shop.Payments",
+          "project": "Shop.Payments"
+        }
+      ]
+    },
+    {
+      "id": "b_80282f03283f2ec9",
+      "name": "Shop.Data",
+      "confidence": "medium",
+      "cohesion": 0.6,
+      "types": 4,
+      "core": [
+        "ShopDbContext",
+        "OrderRecord",
+        "Product"
+      ],
+      "projects": [
+        "Shop.Data"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Data",
+          "types": 4
+        }
+      ],
+      "tables": [],
+      "sharedTables": [],
+      "dependsOn": [],
+      "usedBy": [
+        {
+          "candidate": "Shop.Orders",
+          "weight": 4
+        }
+      ],
+      "internal": {
+        "code": 6,
+        "data": 0,
+        "history": 0,
+        "total": 6
+      },
+      "external": {
+        "code": 4,
+        "data": 0,
+        "history": 0,
+        "total": 4
+      },
+      "members": [
+        {
+          "id": "n_43a1a1161884d1b4",
+          "name": "OrderRecord",
+          "kind": "class",
+          "namespace": "Shop.Data",
+          "project": "Shop.Data"
+        },
+        {
+          "id": "n_b617140366e2256f",
+          "name": "Product",
+          "kind": "class",
+          "namespace": "Shop.Data",
+          "project": "Shop.Data"
+        },
+        {
+          "id": "n_71a7980252f497a0",
+          "name": "ShopDbContext",
+          "kind": "class",
+          "namespace": "Shop.Data",
+          "project": "Shop.Data"
+        },
+        {
+          "id": "n_345d8706515ca4ec",
+          "name": "StockItem",
+          "kind": "class",
+          "namespace": "Shop.Data",
+          "project": "Shop.Data"
+        }
+      ]
+    },
+    {
+      "id": "b_36630b9b19ae4654",
+      "name": "Shop.Inventory",
+      "confidence": "medium",
+      "cohesion": 0.5833,
+      "types": 3,
+      "core": [
+        "InventoryService",
+        "IInventoryService",
+        "StockSyncWorker"
+      ],
+      "projects": [
+        "Shop.Inventory",
+        "Shop.Web"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Inventory",
+          "types": 2
+        },
+        {
+          "namespace": "Shop.Web",
+          "types": 1
+        }
+      ],
+      "tables": [
+        "Products",
+        "stock_items"
+      ],
+      "sharedTables": [
+        "Products"
+      ],
+      "dependsOn": [],
+      "usedBy": [
+        {
+          "candidate": "Shop.Orders",
+          "weight": 3
+        },
+        {
+          "candidate": "Shop.Customers + Shop.Shared",
+          "weight": 1
+        }
+      ],
+      "internal": {
+        "code": 2,
+        "data": 5,
+        "history": 0,
+        "total": 7
+      },
+      "external": {
+        "code": 4,
+        "data": 1,
+        "history": 0,
+        "total": 5
+      },
+      "members": [
+        {
+          "id": "n_30387d42ebce1953",
+          "name": "IInventoryService",
+          "kind": "interface",
+          "namespace": "Shop.Inventory",
+          "project": "Shop.Inventory"
+        },
+        {
+          "id": "n_f8b77ad59aef0a54",
+          "name": "InventoryService",
+          "kind": "class",
+          "namespace": "Shop.Inventory",
+          "project": "Shop.Inventory"
+        },
+        {
+          "id": "n_abc3a73a0d02ca00",
+          "name": "StockSyncWorker",
+          "kind": "class",
+          "namespace": "Shop.Web",
+          "project": "Shop.Web"
+        }
+      ]
+    },
+    {
+      "id": "b_c6d4eac865db1057",
+      "name": "Shop.Payments",
+      "confidence": "medium",
+      "cohesion": 0.6667,
+      "types": 3,
+      "core": [
+        "IPaymentGateway",
+        "CardGateway",
+        "InvoiceGateway"
+      ],
+      "projects": [
+        "Shop.Payments"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Payments",
+          "types": 3
+        }
+      ],
+      "tables": [],
+      "sharedTables": [],
+      "dependsOn": [],
+      "usedBy": [
+        {
+          "candidate": "Shop.Orders",
+          "weight": 1
+        }
+      ],
+      "internal": {
+        "code": 2,
+        "data": 0,
+        "history": 0,
+        "total": 2
+      },
+      "external": {
+        "code": 1,
+        "data": 0,
+        "history": 0,
+        "total": 1
+      },
+      "members": [
+        {
+          "id": "n_acb78e1430a88cd7",
+          "name": "CardGateway",
+          "kind": "class",
+          "namespace": "Shop.Payments",
+          "project": "Shop.Payments"
+        },
+        {
+          "id": "n_e3847ae5215f37d7",
+          "name": "IPaymentGateway",
+          "kind": "interface",
+          "namespace": "Shop.Payments",
+          "project": "Shop.Payments"
+        },
+        {
+          "id": "n_cde59df3be30b758",
+          "name": "InvoiceGateway",
+          "kind": "class",
+          "namespace": "Shop.Payments",
+          "project": "Shop.Payments"
+        }
+      ]
+    },
+    {
+      "id": "b_1f2c7001faf6cb42",
+      "name": "Shop.Shared",
+      "confidence": "low",
+      "cohesion": 0.3333,
+      "types": 2,
+      "core": [
+        "ITransaction",
+        "IUnitOfWork"
+      ],
+      "projects": [
+        "Shop.Shared"
+      ],
+      "namespaces": [
+        {
+          "namespace": "Shop.Shared",
+          "types": 2
+        }
+      ],
+      "tables": [],
+      "sharedTables": [],
+      "dependsOn": [],
+      "usedBy": [
+        {
+          "candidate": "Shop.Orders",
+          "weight": 6
+        }
+      ],
+      "internal": {
+        "code": 3,
+        "data": 0,
+        "history": 0,
+        "total": 3
+      },
+      "external": {
+        "code": 6,
+        "data": 0,
+        "history": 0,
+        "total": 6
+      },
+      "members": [
+        {
+          "id": "n_092324bc1ef625af",
+          "name": "ITransaction",
+          "kind": "interface",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        },
+        {
+          "id": "n_76d5bf560b0241bd",
+          "name": "IUnitOfWork",
+          "kind": "interface",
+          "namespace": "Shop.Shared",
+          "project": "Shop.Shared"
+        }
+      ]
+    }
+  ],
+  "unclustered": [
+    {
+      "id": "n_2ca7021c675d20f8",
+      "name": "PluginLoader",
+      "kind": "class",
+      "namespace": "Shop.Orders.Infrastructure",
+      "project": "Shop.Orders"
+    }
+  ],
+  "namespaceSplits": [
+    {
+      "namespace": "Shop.Payments",
+      "types": 4,
+      "candidates": [
+        {
+          "candidate": "Shop.Payments",
+          "types": 3
+        },
+        {
+          "candidate": "Shop.Orders",
+          "types": 1
+        }
+      ]
+    },
+    {
+      "namespace": "Shop.Shared",
+      "types": 5,
+      "candidates": [
+        {
+          "candidate": "Shop.Customers + Shop.Shared",
+          "types": 3
+        },
+        {
+          "candidate": "Shop.Shared",
+          "types": 2
+        }
+      ]
+    }
+  ],
+  "sharedTables": [
+    {
+      "table": "Products",
+      "owner": "Shop.Inventory",
+      "candidates": [
+        "Shop.Inventory",
+        "Shop.Orders"
+      ]
+    }
+  ],
+  "alternatives": [
+    {
+      "label": "coarser",
+      "resolution": 0.5,
+      "modularity": 0.6313,
+      "candidates": [
+        {
+          "name": "Shop.Orders + Shop.Shared",
+          "types": 12
+        },
+        {
+          "name": "Shop.Customers + Shop.Shared",
+          "types": 6
+        },
+        {
+          "name": "Shop.Data",
+          "types": 3
+        },
+        {
+          "name": "Shop.Payments",
+          "types": 3
+        }
+      ]
+    },
+    {
+      "label": "finer",
+      "resolution": 2,
+      "modularity": 0.1111,
+      "candidates": [
+        {
+          "name": "Shop.Orders",
+          "types": 5
+        },
+        {
+          "name": "Shop.Customers",
+          "types": 4
+        },
+        {
+          "name": "Shop.Data",
+          "types": 4
+        },
+        {
+          "name": "Shop.Inventory",
+          "types": 3
+        },
+        {
+          "name": "Shop.Payments",
+          "types": 3
+        },
+        {
+          "name": "<global>",
+          "types": 2
+        },
+        {
+          "name": "Shop.Broken + Shop.Shared",
+          "types": 2
+        },
+        {
+          "name": "Shop.Shared",
+          "types": 2
+        }
+      ]
+    }
+  ],
+  "caveat": "Candidates are clusters of code that depend on each other, share tables and change together. They are technical boundaries to discuss, not validated bounded contexts: confirm them with people who know the domain."
+}

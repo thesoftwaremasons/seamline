@@ -33,8 +33,9 @@ npm run build
 | Something Roslyn can see that the graph does not yet record | `src/Seamline.Analysis.DotNet` |
 | A rule that turns the graph into findings | `src/Seamline.Findings/Rules`, registered in `FindingsDocument.Evaluate` |
 | How components behave once they talk over a network | `src/Seamline.Distributed` |
+| Finding candidate module boundaries | `src/Seamline.Discovery` |
 | Anything about splitting a module into a service | `src/Seamline.Migration` |
-| Anything learned from OpenTelemetry traces | `src/Seamline.Runtime` |
+| Comparing snapshots over time | `src/Seamline.Drift` |
 | A question an AI agent should be able to ask | `src/Seamline.Mcp/SeamlineTools.cs` |
 
 ## Adding a rule

@@ -1,4 +1,5 @@
 using Seamline.Analysis.DotNet;
+using Seamline.Discovery;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Migration;
@@ -12,8 +13,9 @@ namespace Seamline.Cli;
 internal static class ConsoleReport
 {
     private const int FindingsPerRule = 5;
+    private const int BoundariesShown = 8;
 
-    private static readonly Dictionary<string, string> RuleNames = new(StringComparer.Ordinal)
+    public static readonly IReadOnlyDictionary<string, string> RuleNames = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["SL-CYCLE-001"] = "Namespace dependency cycle",
         ["SL-CYCLE-002"] = "Type dependency cycle",
@@ -22,10 +24,8 @@ internal static class ConsoleReport
         ["SL-COV-002"] = "Unresolved references",
         ["SL-DYN-001"] = "Call through reflection or dynamic",
         ["SL-DATA-001"] = "Database query inside a loop",
-        ["SL-RUN-001"] = "Runtime call missing from the static graph",
-        ["SL-RUN-002"] = "Runtime dependency between services",
-        ["SL-RUN-003"] = "Table access invisible to static analysis",
-        ["SL-RUN-004"] = "Long synchronous call chain",
+        ["SL-GOV-001"] = "Policy exemption expired",
+        ["SL-GOV-002"] = "Policy exemption matches nothing",
     };
 
     public static IAnsiConsole Create(TextWriter writer, bool noColor, bool redirected)
@@ -143,57 +143,63 @@ internal static class ConsoleReport
             }
         }
 
+        var readiness = report.Plan?.Readiness is { } r
+            ? new Markup(Invariant($"Readiness {Score(r)} · {report.Plan!.Steps.Count} step plan: [grey]seamline plan --module {Markup.Escape(report.Module)}[/]"))
+            : new Markup(string.Empty);
+
         var assumptions = new Markup(Invariant($"[grey]Model, not measurement: {a.RoundTripMs:0.##} ms per round trip (p99 {a.RoundTripP99Ms:0.##} ms), loops run {a.LoopIterations}×, {a.ServiceAvailability * 100:0.###}% service availability, {a.CallFailureRate * 100:0.###}% call failures. Change with --assume.[/]"));
 
         console.WriteLine();
-        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), assumptions))
+        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), readiness, assumptions))
             .Header(Invariant($" Extraction impact: [bold]{Markup.Escape(report.Module)}[/] "))
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)
             .Padding(1, 0, 1, 0));
     }
 
-    public static void Runtime(IAnsiConsole console, RuntimeReport report)
+    public static void Boundaries(IAnsiConsole console, BoundaryReport report)
     {
-        var i = report.Inputs;
-        var grid = new Grid().AddColumn(new GridColumn().NoWrap().PadRight(3)).AddColumn();
-        grid.AddRow(new Markup("[grey]Traces[/]"), new Markup(Invariant($"[bold]{i.Traces}[/] traces · [bold]{i.Spans}[/] spans · [bold]{i.Services}[/] services · [bold]{i.SpansMappedToCode}[/] spans mapped to code")));
-        grid.AddRow(new Markup("[grey]Method calls[/]"), new Markup(Invariant($"[bold]{report.MethodCallsConfirmed}[/] of {report.MethodCallsObserved} observed calls confirmed by the static graph")));
-        if (report.Calibration is { } c)
+        if (report.Candidates.Count == 0)
         {
-            grid.AddRow(new Markup("[grey]Round trip[/]"), new Markup(Invariant($"p50 [bold]{c.RoundTripP50Ms:0.##} ms[/] · p99 [bold]{c.RoundTripP99Ms:0.##} ms[/] [grey]from {c.Samples} cross-service calls[/]")));
+            return;
         }
 
-        var calls = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
-            .AddColumn("Caller").AddColumn("Callee").AddColumn(new TableColumn("Calls").RightAligned()).AddColumn(new TableColumn("p50").RightAligned()).AddColumn(new TableColumn("p99").RightAligned()).AddColumn("In static graph");
-        foreach (var call in report.ServiceCalls)
+        var table = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Candidate")
+            .AddColumn(new TableColumn("Types").RightAligned())
+            .AddColumn(new TableColumn("Cohesion").RightAligned())
+            .AddColumn("Core types")
+            .AddColumn("Shared tables")
+            .AddColumn("Confidence");
+        foreach (var candidate in report.Candidates.Take(BoundariesShown))
         {
-            calls.AddRow(
-                Markup.Escape(call.From),
-                Markup.Escape(call.To),
-                Invariant($"{call.Calls}{(call.Errors > 0 ? $" [red]({call.Errors} failed)[/]" : string.Empty)}"),
-                Invariant($"{call.P50Ms:0.#} ms"),
-                Invariant($"{call.P99Ms:0.#} ms"),
-                call.StaticDependency ? "[green]yes[/]" : "[darkorange]no[/]");
+            table.AddRow(
+                new Markup(Invariant($"[bold]{Markup.Escape(candidate.Name)}[/]")),
+                new Text(Invariant($"{candidate.Types}")),
+                new Markup(Invariant($"{Highlight($"{candidate.Cohesion * 100:0}%", candidate.Cohesion < 0.5)}")),
+                new Text(string.Join(", ", candidate.Core)),
+                new Markup(candidate.SharedTables.Count == 0 ? "[grey]none[/]" : Invariant($"[darkorange]{Markup.Escape(string.Join(", ", candidate.SharedTables))}[/]")),
+                new Text(WireName.Of(candidate.Confidence)));
         }
 
-        var tree = new Tree(new Markup(report.Findings.Count == 0 ? "[green]The traces agree with the static graph.[/]" : Invariant($"[bold]Findings[/] {Counts(report.Findings)}"))).Guide(TreeGuide.Line);
-        foreach (var finding in report.Findings)
+        var history = report.Inputs.HistoryUsed
+            ? Invariant($"{report.Inputs.HistoryCommits:N0} commits of git history")
+            : "no git history (add --history)";
+        var notes = new List<IRenderable>
         {
-            var node = tree.AddNode(new Markup(Invariant($"{Badge(finding.Severity)} [bold]{finding.RuleId}[/] {Markup.Escape(finding.Message)}")));
-            if (finding.Remediation is not null)
-            {
-                node.AddNode(new Markup(Invariant($"[grey]→ {Markup.Escape(finding.Remediation)}[/]")));
-            }
+            table,
+            new Markup(Invariant($"[grey]Modularity {report.Modularity:0.00} from code dependencies, shared tables and {history}.{(report.Candidates.Count > BoundariesShown ? $" {report.Candidates.Count - BoundariesShown} more in boundaries.json." : string.Empty)}[/]")),
+        };
+        foreach (var split in report.NamespaceSplits.Take(3))
+        {
+            notes.Add(new Markup(Invariant($"[grey]•[/] {Markup.Escape(split.Namespace)} [grey]is split across[/] {Markup.Escape(string.Join(", ", split.Candidates.Select(c => $"{c.Candidate} ({c.Types})")))}")));
         }
 
-        IRenderable[] rows = report.Calibration is { Assume.Count: > 0 } calibration
-            ? [grid, calls, tree, new Text(string.Empty), new Markup(Markup.Escape($"Use measured latency in extraction models: {string.Join(' ', calibration.Assume.Select(a => $"--assume {a}"))}"), new Style(Color.Grey))]
-            : [grid, calls, tree];
+        notes.Add(new Markup(Invariant($"[grey]{Markup.Escape(report.Caveat)}[/]")));
 
         console.WriteLine();
-        console.Write(new Panel(new Rows(rows))
-            .Header(" Runtime evidence ")
+        console.Write(new Panel(new Rows(notes))
+            .Header(" Candidate boundaries ")
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)
             .Padding(1, 0, 1, 0));
