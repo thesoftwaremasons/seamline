@@ -148,5 +148,39 @@ check.SetAction((result, _) => CheckCommand.RunAsync(
     result.GetValue(checkFormat) == "json",
     result.GetValue(checkNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
 
-var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, dashboard, mcp };
+var planPath = new Argument<string>("path")
+{
+    Description = "A folder that holds a .seamline snapshot folder, or the .seamline folder itself.",
+    DefaultValueFactory = _ => ".",
+};
+var planSnapshot = new Option<string?>("--snapshot") { Description = "The snapshot id to plan from. Defaults to the latest." };
+var planModule = new Option<string[]>("--module")
+{
+    Description = "A project or namespace to plan the extraction of. Repeatable. Without it, every project that is not a host or a test project is ranked.",
+};
+var planAssume = new Option<string[]>("--assume") { Description = "Override a distributed-systems assumption, as for analyze --assume. Repeatable." };
+var planWeight = new Option<string[]>("--readiness-weight") { Description = "Change how much a readiness factor counts, as for analyze. Repeatable." };
+var planFormat = new Option<string>("--format") { Description = "Output format. markdown is ready to paste into a design document or issue.", DefaultValueFactory = _ => "text" };
+planFormat.AcceptOnlyFromAmong("text", "json", "markdown");
+var planNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
+var plan = new Command("plan", "Score how ready modules are to become services and propose an incremental migration plan for each, from a saved snapshot. Read-only.")
+{
+    planPath,
+    planSnapshot,
+    planModule,
+    planAssume,
+    planWeight,
+    planFormat,
+    planNoColor,
+};
+plan.SetAction((result, _) => PlanCommand.RunAsync(
+    result.GetValue(planPath)!,
+    result.GetValue(planSnapshot),
+    result.GetValue(planModule) ?? [],
+    result.GetValue(planAssume) ?? [],
+    result.GetValue(planWeight) ?? [],
+    result.GetValue(planFormat)!,
+    result.GetValue(planNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
+
+var root = new RootCommand("Seamline: evidence-backed architecture analysis for .NET.") { analyze, check, plan, dashboard, mcp };
 return await root.Parse(args).InvokeAsync().ConfigureAwait(false);

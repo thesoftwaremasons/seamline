@@ -10,7 +10,7 @@ public static class ExtractionImpactAnalyzer
 
     public const string Remainder = "the rest of the system";
 
-    public static ExtractionReport Analyze(ArchitectureGraph graph, ModuleBoundary module, string snapshotId, NetworkAssumptions? assumptions = null)
+    public static ExtractionReport Analyze(ArchitectureGraph graph, ModuleBoundary module, string snapshotId, NetworkAssumptions? assumptions = null, ReadinessWeights? weights = null)
     {
         var codeEdges = graph.Edges
             .Where(e => e.Resolution == Resolution.Resolved && StructuralKinds.Contains(e.Kind) && module.IsCode(e.Source) && module.IsCode(e.Target))
@@ -61,7 +61,7 @@ public static class ExtractionImpactAnalyzer
             distributed.Entries.Select(e => e.AddedLatencyP50Ms).DefaultIfEmpty(0).Max(),
             distributed.Entries.Select(e => e.Availability).DefaultIfEmpty(1).Min());
 
-        return new ExtractionReport(
+        var report = new ExtractionReport(
             $"urn:seamline:schema:extraction:{ExtractionReport.Version}",
             ExtractionReport.Version,
             snapshotId,
@@ -74,6 +74,7 @@ public static class ExtractionImpactAnalyzer
             contracts,
             findings,
             distributed);
+        return report with { Plan = MigrationPlanner.Plan(graph, module, report, weights) };
     }
 
     private static bool IsOperation(Node node) => node.Kind == NodeKind.Method && node.Subkind == "method";

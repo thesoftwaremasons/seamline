@@ -142,10 +142,14 @@ internal static class ConsoleReport
             }
         }
 
+        var readiness = report.Plan?.Readiness is { } r
+            ? new Markup(Invariant($"Readiness {Score(r)} · {report.Plan!.Steps.Count} step plan: [grey]seamline plan --module {Markup.Escape(report.Module)}[/]"))
+            : new Markup(string.Empty);
+
         var assumptions = new Markup(Invariant($"[grey]Model, not measurement: {a.RoundTripMs:0.##} ms per round trip (p99 {a.RoundTripP99Ms:0.##} ms), loops run {a.LoopIterations}×, {a.ServiceAvailability * 100:0.###}% service availability, {a.CallFailureRate * 100:0.###}% call failures. Change with --assume.[/]"));
 
         console.WriteLine();
-        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), assumptions))
+        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), readiness, assumptions))
             .Header(Invariant($" Extraction impact: [bold]{Markup.Escape(report.Module)}[/] "))
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)

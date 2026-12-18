@@ -43,5 +43,7 @@ public sealed record ExtractionReport(
     IReadOnlyList<Finding> Findings,
     DistributedImpact Distributed)
 {
-    public const string Version = "0.2.0";
+    public const string Version = "0.3.0";
+
+    public MigrationPlan? Plan { get; init; }
 }

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using Seamline.Discovery;
 using Seamline.Distributed;
+using Seamline.Drift;
 using Seamline.Findings;
 using Seamline.Governance;
 using Seamline.Graph.Model;
@@ -285,6 +286,7 @@ public sealed class SeamlineTools(SnapshotStore store)
             report.Module,
             report.MatchedBy,
             report.Summary,
+            Readiness = report.Plan is { } plan ? new { plan.Readiness.Score, plan.Readiness.Band, plan.Readiness.Blockers } : null,
             Findings = report.Findings.Select(f => new { f.Id, f.RuleId, f.Severity, f.Confidence, f.Title, f.Message, f.Remediation }),
             Distributed = new
             {
