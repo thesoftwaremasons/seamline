@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
+using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Governance;
@@ -303,49 +304,62 @@ public sealed class SeamlineTools(SnapshotStore store)
         });
     }
 
-    [McpServerTool(Name = "check_policy", Title = "Check the architecture policy", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Evaluates the repository's architecture policy (YAML or JSON rules such as layer isolation, allowed dependencies, table ownership, forbidden packages and no cycles) against a snapshot and lists the violations with evidence, after applying the policy's exemptions. Use it before proposing a change that adds a dependency.")]
-    public string CheckPolicy(
-        [Description("Policy file, relative to the folder that holds .seamline. Defaults to seamline.policy.yaml.")] string? policy = null,
-        [Description("Maximum number of violations to return.")] int limit = 50,
+    [McpServerTool(Name = "get_candidate_boundaries", Title = "Candidate module boundaries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Suggests candidate module or service boundaries by clustering types (Louvain) on code dependencies, shared tables and, when the snapshot was analysed with --history, files that change together in git. For each candidate: cohesion, core types, namespaces, tables it owns or shares, and which candidates it depends on. Also lists namespaces split across candidates and coarser or finer alternatives. Pass candidate to list its member types. These are technical boundaries to discuss, not validated bounded contexts.")]
+    public string GetCandidateBoundaries(
+        [Description("Name of one candidate to describe in full, including its member types.")] string? candidate = null,
+        [Description("Granularity; lower gives fewer, larger candidates. When set, boundaries are recomputed from the graph without git history.")] double? resolution = null,
         [Description(SnapshotParameter)] string? snapshot = null)
     {
         var s = Load(snapshot);
-        var repository = Path.GetDirectoryName(store.Root)!;
-        var path = Path.GetFullPath(Path.Combine(repository, policy ?? "seamline.policy.yaml"));
-        if (!path.StartsWith(repository + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(path))
+        var stored = Path.Combine(s.Directory, "boundaries.json");
+        BoundaryReport report;
+        if (resolution is null && File.Exists(stored))
         {
-            throw new McpException($"No policy file at {Path.GetRelativePath(repository, path)}. Pass the path of a policy inside {repository}.");
+            using var stream = File.OpenRead(stored);
+            report = JsonSerializer.Deserialize<BoundaryReport>(stream, SeamlineJson.Options)
+                ?? throw new McpException("boundaries.json is empty.");
+        }
+        else
+        {
+            var value = resolution ?? 1.0;
+            if (value is <= 0 or > 10)
+            {
+                throw new McpException("resolution must be greater than 0 and at most 10.");
+            }
+
+            report = BoundaryDiscovery.Discover(s.Graph, s.Manifest.SnapshotId, options: new DiscoveryOptions(value));
         }
 
-        PolicyResult result;
-        try
+        if (candidate is not null)
         {
-            var (parsed, hash) = PolicyLoader.Load(path);
-            result = PolicyEvaluator.Evaluate(s.Graph, parsed, hash, DateOnly.FromDateTime(DateTime.UtcNow));
-        }
-        catch (PolicyException ex)
-        {
-            throw new McpException(ex.Message);
+            return Serialize(report.Candidates.FirstOrDefault(c => string.Equals(c.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                ?? throw new McpException($"No candidate named '{candidate}'. Candidates: {string.Join(", ", report.Candidates.Select(c => c.Name))}."));
         }
 
         return Serialize(new
         {
-            Policy = Path.GetRelativePath(repository, path),
-            result.PolicyHash,
-            result.Rules,
-            Total = result.Findings.Count,
-            result.Exempted,
-            Violations = result.Findings.Take(Clamp(limit)).Select(f => new
+            report.Resolution,
+            report.Modularity,
+            report.Inputs,
+            Candidates = report.Candidates.Select(c => new
             {
-                f.Id,
-                f.RuleId,
-                f.Severity,
-                f.Title,
-                f.Message,
-                Locations = f.Evidence.Select(id => s.Graph.FindEvidence(id)?.Location?.ToString()).OfType<string>().Distinct().Take(5),
-                f.Remediation,
+                c.Name,
+                c.Types,
+                c.Cohesion,
+                c.Confidence,
+                c.Core,
+                c.Namespaces,
+                c.Tables,
+                c.SharedTables,
+                c.DependsOn,
+                c.UsedBy,
             }),
+            Unclustered = report.Unclustered.Select(m => m.Name),
+            report.NamespaceSplits,
+            report.SharedTables,
+            report.Alternatives,
+            report.Caveat,
         });
     }
 

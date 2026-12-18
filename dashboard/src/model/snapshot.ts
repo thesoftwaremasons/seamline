@@ -45,6 +45,7 @@ export async function loadFromFiles(files: Iterable<PickedFile>): Promise<Snapsh
     await json(folder.get('metrics.json')),
     extractions,
     manifest,
+    await json(folder.get('boundaries.json')),
   )
 }
 
@@ -71,6 +72,7 @@ export async function loadFromUrl(base: string): Promise<Snapshot> {
     await get('metrics.json'),
     extractions,
     await get('manifest.json'),
+    await get('boundaries.json'),
   )
 }
 
@@ -90,9 +92,10 @@ function assemble(
   metrics: Snapshot['metrics'],
   extractions: ExtractionReport[],
   manifest: SnapshotManifest | undefined,
+  boundaries?: Snapshot['boundaries'],
 ): Snapshot {
   if (!graph || !findings || !coverage) {
     throw new Error('This snapshot is incomplete: it needs graph.json, findings.json and coverage.json.')
   }
-  return { graph, findings, coverage, metrics, extractions: extractions.sort((a, b) => a.module.localeCompare(b.module)), manifest }
+  return { graph, findings, coverage, metrics, extractions: extractions.sort((a, b) => a.module.localeCompare(b.module)), boundaries, manifest }
 }

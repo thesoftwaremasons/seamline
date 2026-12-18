@@ -1,7 +1,7 @@
 {
   "schema": "urn:seamline:schema:extraction:0.2.0",
   "schemaVersion": "0.2.0",
-  "snapshotId": "s_7c2116161417deea",
+  "snapshotId": "s_764df8653df7de32",
   "module": "Shop.Inventory",
   "matchedBy": "project",
   "summary": {
@@ -82,45 +82,7 @@
   ],
   "findings": [
     {
-      "id": "f_91a8cb705681ba10",
-      "ruleId": "SL-EXT-002",
-      "title": "Transaction would span two services",
-      "category": "distributed",
-      "severity": "critical",
-      "confidence": "medium",
-      "subjects": {
-        "nodes": [
-          "n_0b86d9d4553c1baa",
-          "n_3608772e39a5376c"
-        ],
-        "edges": [
-          "r_4c60993da421beb3"
-        ]
-      },
-      "evidence": [
-        "e_0f04127683e32055",
-        "e_8c60730299a517d0",
-        "e_8eec26b75049c03f",
-        "e_aebe1d127d6f35fb",
-        "e_b471a8a334a1a235"
-      ],
-      "evidenceMode": "conjunctive",
-      "message": "OrderService.CheckoutAndNotify opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and nothing (stays)",
-      "explanation": "One local transaction keeps these changes atomic today. Once part of it lives in another service, a failure between the two halves leaves the data inconsistent unless the workflow is redesigned.",
-      "metrics": {
-        "insideParticipants": 1,
-        "outsideParticipants": 0
-      },
-      "limitations": [
-        "Transactions are recognised by BeginTransaction*, TransactionScope, Commit* and Complete; ambient or framework-managed transactions are not seen."
-      ],
-      "assumptions": [
-        "Shop.Inventory gets its own database or connection."
-      ],
-      "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
-    },
-    {
-      "id": "f_aa237f609ffc4e0e",
+      "id": "f_8e3c464ad1eed4f6",
       "ruleId": "SL-EXT-002",
       "title": "Transaction would span two services",
       "category": "distributed",
@@ -174,7 +136,45 @@
       "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
     },
     {
-      "id": "f_ec57c3dccf5cc817",
+      "id": "f_df63519c1c6cb27c",
+      "ruleId": "SL-EXT-002",
+      "title": "Transaction would span two services",
+      "category": "distributed",
+      "severity": "critical",
+      "confidence": "medium",
+      "subjects": {
+        "nodes": [
+          "n_0b86d9d4553c1baa",
+          "n_3608772e39a5376c"
+        ],
+        "edges": [
+          "r_4c60993da421beb3"
+        ]
+      },
+      "evidence": [
+        "e_0f04127683e32055",
+        "e_8c60730299a517d0",
+        "e_8eec26b75049c03f",
+        "e_aebe1d127d6f35fb",
+        "e_b471a8a334a1a235"
+      ],
+      "evidenceMode": "conjunctive",
+      "message": "OrderService.CheckoutAndNotify opens a transaction covering IInventoryService.Reserve (moves to Shop.Inventory) and nothing (stays)",
+      "explanation": "One local transaction keeps these changes atomic today. Once part of it lives in another service, a failure between the two halves leaves the data inconsistent unless the workflow is redesigned.",
+      "metrics": {
+        "insideParticipants": 1,
+        "outsideParticipants": 0
+      },
+      "limitations": [
+        "Transactions are recognised by BeginTransaction*, TransactionScope, Commit* and Complete; ambient or framework-managed transactions are not seen."
+      ],
+      "assumptions": [
+        "Shop.Inventory gets its own database or connection."
+      ],
+      "remediation": "Use a saga with compensating actions or an outbox, or move the boundary so the transaction stays inside one service."
+    },
+    {
+      "id": "f_42cf9ada31d4a783",
       "ruleId": "SL-DIST-002",
       "title": "Request path would fall below the availability target",
       "category": "distributed",
@@ -216,7 +216,7 @@
       "remediation": "Cut the number of synchronous calls on this path, add a fallback or cache for when the service is down, or make the interaction asynchronous."
     },
     {
-      "id": "f_40471d48112d3d0c",
+      "id": "f_6adc9a43f136da7a",
       "ruleId": "SL-DIST-003",
       "title": "An outage of Shop.Inventory would fail requests elsewhere",
       "category": "distributed",
@@ -254,12 +254,12 @@
       "remediation": "Give the callers a fallback or cached answer, or replace the synchronous calls into Shop.Inventory with events where the caller does not need the answer straight away."
     },
     {
-      "id": "f_059c0b28ca7f082b",
+      "id": "f_d932c8896936e85e",
       "ruleId": "SL-EXT-001",
       "title": "Call inside a loop would become a network N+1",
       "category": "distributed",
       "severity": "major",
-      "confidence": "certain",
+      "confidence": "high",
       "subjects": {
         "nodes": [
           "n_6cd74c091220add2",
@@ -289,12 +289,12 @@
       "remediation": "Add a batch operation to Shop.Inventory that takes the whole collection, or move the loop behind the boundary."
     },
     {
-      "id": "f_f83b36aa614b4f27",
+      "id": "f_95082fe2a8fd085a",
       "ruleId": "SL-EXT-003",
       "title": "Table Products is shared across the boundary",
       "category": "data",
       "severity": "major",
-      "confidence": "certain",
+      "confidence": "high",
       "subjects": {
         "nodes": [
           "n_e37ad3dd010af1e8"
@@ -446,7 +446,7 @@
     ],
     "findings": [
       {
-        "id": "f_ec57c3dccf5cc817",
+        "id": "f_42cf9ada31d4a783",
         "ruleId": "SL-DIST-002",
         "title": "Request path would fall below the availability target",
         "category": "distributed",
@@ -488,7 +488,7 @@
         "remediation": "Cut the number of synchronous calls on this path, add a fallback or cache for when the service is down, or make the interaction asynchronous."
       },
       {
-        "id": "f_40471d48112d3d0c",
+        "id": "f_6adc9a43f136da7a",
         "ruleId": "SL-DIST-003",
         "title": "An outage of Shop.Inventory would fail requests elsewhere",
         "category": "distributed",

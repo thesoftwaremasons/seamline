@@ -2,6 +2,7 @@ using System.IO.Pipelines;
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
 using Seamline.Cli;
+using Seamline.Discovery;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Mcp;
@@ -22,7 +23,7 @@ public sealed class SnapshotFixture : IAsyncLifetime
     {
         var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
         Result = result;
-        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings, [], CancellationToken.None);
+        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings, [], BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id), CancellationToken.None);
     }
 
     public ValueTask DisposeAsync()
@@ -49,7 +50,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "check_policy", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            ["assess_extraction", "explain_dependency", "find_nodes", "get_candidate_boundaries", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -130,25 +131,19 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
     }
 
     [Fact]
-    public async Task Policy_violations_are_listed_with_locations()
+    public async Task Candidate_boundaries_come_from_the_snapshot()
     {
-        File.WriteAllText(Path.Combine(snapshot.Root, "policy.yaml"), """
-            version: 1
-            rules:
-              - id: ORD001
-                source: { namespace: "Shop.Orders*" }
-                target: { namespace: "Shop.Inventory*" }
-            """);
+        using var boundaries = await CallAsync("get_candidate_boundaries", []);
 
-        using var result = await CallAsync("check_policy", new() { ["policy"] = Path.Combine(Path.GetFileName(snapshot.Root), "policy.yaml") });
+        var candidates = boundaries.RootElement.GetProperty("candidates").EnumerateArray().ToList();
+        Assert.NotEmpty(candidates);
+        var payments = candidates.Single(c => c.GetProperty("name").GetString() == "Shop.Payments");
 
-        var violation = result.RootElement.GetProperty("violations")[0];
-        Assert.Equal("ORD001", violation.GetProperty("ruleId").GetString());
-        Assert.NotEmpty(violation.GetProperty("locations").EnumerateArray());
+        using var detail = await CallAsync("get_candidate_boundaries", new() { ["candidate"] = "shop.payments" });
+        Assert.Equal(payments.GetProperty("types").GetInt32(), detail.RootElement.GetProperty("members").GetArrayLength());
 
-        var client = await ConnectAsync();
-        var missing = await client.CallToolAsync("check_policy", new Dictionary<string, object?> { ["policy"] = "../outside.yaml" }, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(missing.IsError);
+        using var coarse = await CallAsync("get_candidate_boundaries", new() { ["resolution"] = 0.25 });
+        Assert.True(coarse.RootElement.GetProperty("candidates").GetArrayLength() <= candidates.Count);
     }
 
     [Fact]
