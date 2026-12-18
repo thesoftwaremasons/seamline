@@ -1,30 +1,33 @@
 {
-  "snapshotId": "s_7c2116161417deea",
-  "mode": "trusted",
+  "snapshotId": "s_764df8653df7de32",
+  "mode": "safe",
   "projects": {
     "total": 8,
     "loaded": 8,
     "failed": []
   },
   "documents": {
-    "total": 43,
-    "analyzed": 43,
-    "generated": 24
+    "total": 19,
+    "analyzed": 19,
+    "generated": 0
   },
-  "compilationErrors": 3,
+  "compilationErrors": 49,
   "references": {
-    "total": 63,
-    "resolved": 58,
-    "ambiguous": 0,
-    "unresolved": 5,
+    "total": 86,
+    "resolved": 22,
+    "ambiguous": 11,
+    "unresolved": 64,
     "unresolvedByReason": {
+      "ambiguous_overload": 11,
+      "compilation_error": 3,
       "dynamic_dispatch": 1,
-      "missing_reference": 3,
-      "reflection": 1
+      "missing_reference": 49
     },
-    "resolvedRatio": 0.9206349206349206
+    "resolvedRatio": 0.2558139534883721
   },
   "limitations": [
+    "Safe mode: MSBuild was not evaluated, NuGet packages were referenced as metadata only, source generators did not run, and edges are capped at high confidence. Re-run with --trust for full analysis.",
+    "1 NuGet packages were not in the local cache and were not referenced: Contoso.DoesNotExist 9.9.9. Use --fetch-packages to download them as metadata.",
     "Interface and virtual calls are linked to the declared member only.",
     "Calls into framework and package assemblies are counted but not stored as edges.",
     "Dependency injection registrations and reflection targets are not resolved."

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
+using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Findings;
 using Seamline.Graph.Serialization;
@@ -11,14 +12,16 @@ namespace Seamline.Cli;
 
 internal static class AnalyzeCommand
 {
-    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, IReadOnlyList<string> traces, IReadOnlyList<string> serviceMap, bool json, bool noColor, CancellationToken cancellationToken)
+    public static async Task<int> RunAsync(string path, bool trust, bool fetchPackages, string? output, IReadOnlyList<string> extract, IReadOnlyList<string> assume, IReadOnlyList<string> weights, bool history, double resolution, IReadOnlyList<string> traces, IReadOnlyList<string> serviceMap, bool json, bool noColor, CancellationToken cancellationToken)
     {
         NetworkAssumptions assumptions;
+        ReadinessWeights readiness;
         RuntimeOptions runtimeOptions;
         IReadOnlyList<ObservedSpan> spans;
         try
         {
             assumptions = NetworkAssumptions.Parse(assume);
+            readiness = ReadinessWeights.Parse(weights);
             runtimeOptions = RuntimeCommand.Options(serviceMap);
             spans = traces.Count > 0 ? TraceReader.Read(traces) : [];
         }
@@ -42,6 +45,7 @@ internal static class AnalyzeCommand
             AnalysisResult result = null!;
             FindingsDocument findings = null!;
             var extractions = new List<ExtractionReport>();
+            BoundaryReport boundaries = null!;
             RuntimeReport? runtime = null;
             string? missing = null;
             string directory = string.Empty;
@@ -54,7 +58,7 @@ internal static class AnalyzeCommand
                 findings = FindingsDocument.Evaluate(result.Graph, result.Coverage);
                 if (traces.Count > 0)
                 {
-                    report($"Comparing {spans.Count:N0} spans with the graph");
+                    report($"Comparing {spans.Count} spans with the graph");
                     runtime = RuntimeAnalyzer.Analyze(result.Graph, result.Snapshot.Id, spans, runtimeOptions);
                     findings = findings.With(runtime.Findings);
                 }
@@ -68,12 +72,22 @@ internal static class AnalyzeCommand
                     }
 
                     report($"Assessing extraction of {selector}");
-                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions));
+                    extractions.Add(ExtractionImpactAnalyzer.Analyze(result.Graph, module, result.Snapshot.Id, assumptions, readiness));
                 }
+
+                var changes = default(ChangeHistory);
+                if (history)
+                {
+                    report("Reading git history");
+                    changes = await ChangeHistory.ReadAsync(Path.GetDirectoryName(input)!, cancellationToken).ConfigureAwait(false);
+                }
+
+                report("Discovering candidate boundaries");
+                boundaries = BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id, changes, new DiscoveryOptions(resolution));
 
                 report("Writing snapshot");
                 var outputRoot = output ?? Path.Combine(Path.GetDirectoryName(input)!, ".seamline");
-                directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, runtime, cancellationToken).ConfigureAwait(false);
+                directory = await SnapshotWriter.WriteAsync(outputRoot, Path.GetFileName(input), result, findings, extractions, boundaries, runtime, cancellationToken).ConfigureAwait(false);
             }
 
             if (json || !console.Profile.Capabilities.Interactive)
@@ -100,7 +114,8 @@ internal static class AnalyzeCommand
                     result.Coverage,
                     Nodes = result.Graph.Nodes.Count,
                     Edges = result.Graph.Edges.Count,
-                    Extractions = extractions.Select(e => new { e.Module, e.Summary }),
+                    Extractions = extractions.Select(e => new { e.Module, e.Summary, Readiness = e.Plan?.Readiness.Score }),
+                    Boundaries = new { boundaries.Modularity, Candidates = boundaries.Candidates.Select(c => new { c.Name, c.Types, c.Cohesion }) },
                     Runtime = runtime is null ? null : new { runtime.Inputs, runtime.Calibration },
                     Findings = findings.Findings.GroupBy(f => f.RuleId).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count()),
                 };
@@ -110,6 +125,7 @@ internal static class AnalyzeCommand
             {
                 ConsoleReport.Summary(console, Path.GetFileName(input), result, findings);
                 ConsoleReport.Findings(console, findings, directory);
+                ConsoleReport.Boundaries(console, boundaries);
                 extractions.ForEach(e => ConsoleReport.Extraction(console, e));
                 if (runtime is not null)
                 {

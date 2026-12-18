@@ -1,8 +1,11 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
+using Seamline.Discovery;
 using Seamline.Distributed;
+using Seamline.Drift;
 using Seamline.Findings;
+using Seamline.Governance;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
@@ -284,6 +287,7 @@ public sealed class SeamlineTools(SnapshotStore store)
             report.Module,
             report.MatchedBy,
             report.Summary,
+            Readiness = report.Plan is { } plan ? new { plan.Readiness.Score, plan.Readiness.Band, plan.Readiness.Blockers } : null,
             Findings = report.Findings.Select(f => new { f.Id, f.RuleId, f.Severity, f.Confidence, f.Title, f.Message, f.Remediation }),
             Distributed = new
             {
@@ -302,6 +306,188 @@ public sealed class SeamlineTools(SnapshotStore store)
             Outbound = report.Outbound.Take(Clamp(limit)),
         });
     }
+
+    [McpServerTool(Name = "get_candidate_boundaries", Title = "Candidate module boundaries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Suggests candidate module or service boundaries by clustering types (Louvain) on code dependencies, shared tables and, when the snapshot was analysed with --history, files that change together in git. For each candidate: cohesion, core types, namespaces, tables it owns or shares, and which candidates it depends on. Also lists namespaces split across candidates and coarser or finer alternatives. Pass candidate to list its member types. These are technical boundaries to discuss, not validated bounded contexts.")]
+    public string GetCandidateBoundaries(
+        [Description("Name of one candidate to describe in full, including its member types.")] string? candidate = null,
+        [Description("Granularity; lower gives fewer, larger candidates. When set, boundaries are recomputed from the graph without git history.")] double? resolution = null,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        var stored = Path.Combine(s.Directory, "boundaries.json");
+        BoundaryReport report;
+        if (resolution is null && File.Exists(stored))
+        {
+            using var stream = File.OpenRead(stored);
+            report = JsonSerializer.Deserialize<BoundaryReport>(stream, SeamlineJson.Options)
+                ?? throw new McpException("boundaries.json is empty.");
+        }
+        else
+        {
+            var value = resolution ?? 1.0;
+            if (value is <= 0 or > 10)
+            {
+                throw new McpException("resolution must be greater than 0 and at most 10.");
+            }
+
+            report = BoundaryDiscovery.Discover(s.Graph, s.Manifest.SnapshotId, options: new DiscoveryOptions(value));
+        }
+
+        if (candidate is not null)
+        {
+            return Serialize(report.Candidates.FirstOrDefault(c => string.Equals(c.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                ?? throw new McpException($"No candidate named '{candidate}'. Candidates: {string.Join(", ", report.Candidates.Select(c => c.Name))}."));
+        }
+
+        return Serialize(new
+        {
+            report.Resolution,
+            report.Modularity,
+            report.Inputs,
+            Candidates = report.Candidates.Select(c => new
+            {
+                c.Name,
+                c.Types,
+                c.Cohesion,
+                c.Confidence,
+                c.Core,
+                c.Namespaces,
+                c.Tables,
+                c.SharedTables,
+                c.DependsOn,
+                c.UsedBy,
+            }),
+            Unclustered = report.Unclustered.Select(m => m.Name),
+            report.NamespaceSplits,
+            report.SharedTables,
+            report.Alternatives,
+            report.Caveat,
+        });
+    }
+
+    [McpServerTool(Name = "check_policy", Title = "Check the architecture policy", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Evaluates the repository's architecture policy (YAML or JSON rules such as layer isolation, allowed dependencies, table ownership, forbidden packages and no cycles) against a snapshot and lists the violations with evidence, after applying the policy's exemptions. Use it before proposing a change that adds a dependency.")]
+    public string CheckPolicy(
+        [Description("Policy file, relative to the folder that holds .seamline. Defaults to seamline.policy.yaml.")] string? policy = null,
+        [Description("Maximum number of violations to return.")] int limit = 50,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        var repository = Path.GetDirectoryName(store.Root)!;
+        var path = Path.GetFullPath(Path.Combine(repository, policy ?? "seamline.policy.yaml"));
+        if (!path.StartsWith(repository + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(path))
+        {
+            throw new McpException($"No policy file at {Path.GetRelativePath(repository, path)}. Pass the path of a policy inside {repository}.");
+        }
+
+        PolicyResult result;
+        try
+        {
+            var (parsed, hash) = PolicyLoader.Load(path);
+            result = PolicyEvaluator.Evaluate(s.Graph, parsed, hash, DateOnly.FromDateTime(DateTime.UtcNow));
+        }
+        catch (PolicyException ex)
+        {
+            throw new McpException(ex.Message);
+        }
+
+        return Serialize(new
+        {
+            Policy = Path.GetRelativePath(repository, path),
+            result.PolicyHash,
+            result.Rules,
+            Total = result.Findings.Count,
+            result.Exempted,
+            Violations = result.Findings.Take(Clamp(limit)).Select(f => new
+            {
+                f.Id,
+                f.RuleId,
+                f.Severity,
+                f.Title,
+                f.Message,
+                Locations = f.Evidence.Select(id => s.Graph.FindEvidence(id)?.Location?.ToString()).OfType<string>().Distinct().Take(5),
+                f.Remediation,
+            }),
+        });
+    }
+
+    [McpServerTool(Name = "diff_snapshots", Title = "Architecture drift", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Compares two snapshots and reports architectural drift: project and namespace dependencies added or removed, new table access, findings and cycles introduced or resolved, coupling changes per project, and projects, namespaces, types and tables added or removed. Defaults to the latest snapshot against the one before it.")]
+    public string DiffSnapshots(
+        [Description("Snapshot id to compare from. Defaults to the snapshot before head.")] string? @base = null,
+        [Description("Snapshot id to compare to. Defaults to the latest.")] string? head = null,
+        [Description("Maximum number of items per list.")] int limit = 50)
+    {
+        var after = Load(head);
+        Snapshot before;
+        try
+        {
+            before = @base is null
+                ? store.Load(store.List().FirstOrDefault(m => m.SnapshotId != after.Manifest.SnapshotId && m.CreatedAt <= after.Manifest.CreatedAt)?.SnapshotId
+                    ?? throw new SnapshotNotFoundException("There is only one snapshot, so there is nothing to compare with."))
+                : store.Load(@base);
+        }
+        catch (SnapshotNotFoundException ex)
+        {
+            throw new McpException(ex.Message);
+        }
+
+        var report = DriftAnalyzer.Compare(State(before), State(after));
+        var n = Clamp(limit);
+        return Serialize(new
+        {
+            Base = report.Base.SnapshotId,
+            Head = report.Head.SnapshotId,
+            report.Summary,
+            AddedDependencies = report.AddedDependencies.Take(n),
+            RemovedDependencies = report.RemovedDependencies.Take(n),
+            AddedTableAccess = report.AddedTableAccess.Take(n),
+            NewFindings = report.NewFindings.Take(n),
+            ResolvedFindings = report.ResolvedFindings.Take(n),
+            MetricChanges = report.MetricChanges.Take(n),
+            AddedElements = report.AddedElements.Take(n),
+            RemovedElements = report.RemovedElements.Take(n),
+            report.Notes,
+        });
+    }
+
+    [McpServerTool(Name = "plan_migration", Title = "Plan a migration", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Scores how ready a project or namespace is to become its own service (code coupling, data ownership, transaction independence, runtime communication, test evidence, deployment independence) and proposes an incremental plan: preparation in the monolith, data separation, Strangler Fig extraction and cut-over, each step with its pattern, tasks, effort, rollback and observability. Without module, ranks every project that is not a host or a test project into a proposed extraction order. Uses default network assumptions; use assess_extraction to vary them.")]
+    public string PlanMigration(
+        [Description("Project name or namespace prefix to plan. Omit to rank all projects.")] string? module = null,
+        [Description("Readiness weights as key=value, for example coupling=5. Keys: coupling, data, transactions, runtime, tests, deployment.")] string[]? weights = null,
+        [Description(SnapshotParameter)] string? snapshot = null)
+    {
+        var s = Load(snapshot);
+        ReadinessWeights readiness;
+        try
+        {
+            readiness = ReadinessWeights.Parse(weights ?? []);
+        }
+        catch (ArgumentException ex)
+        {
+            throw new McpException(ex.Message);
+        }
+
+        if (module is not null)
+        {
+            var boundary = ModuleBoundary.Resolve(s.Graph, module)
+                ?? throw new McpException($"No project or namespace named '{module}'. Use find_nodes with kind project or namespace.");
+            return Serialize(ExtractionImpactAnalyzer.Analyze(s.Graph, boundary, s.Manifest.SnapshotId, weights: readiness).Plan!);
+        }
+
+        var boundaries = MigrationCandidates.Projects(s.Graph).Select(p => ModuleBoundary.Resolve(s.Graph, p)!).ToList();
+        var plans = boundaries.Select(b => ExtractionImpactAnalyzer.Analyze(s.Graph, b, s.Manifest.SnapshotId, weights: readiness).Plan!).ToList();
+        return Serialize(new
+        {
+            Ranking = MigrationPlanner.Rank(plans, boundaries.ToDictionary(b => b.Name, b => b.MatchedBy, StringComparer.Ordinal)),
+            Note = "Ordered by blockers, then readiness score. Call again with module for the full plan.",
+        });
+    }
+
+    private static SnapshotState State(Snapshot snapshot) =>
+        new(snapshot.Manifest.SnapshotId, snapshot.Manifest.Input, snapshot.Manifest.CreatedAt, snapshot.Graph, snapshot.Findings.Findings, snapshot.Coverage);
 
     private static double Positive(double value, string name) =>
         value > 0 ? value : throw new McpException($"{name} must be greater than zero.");

@@ -134,6 +134,44 @@ export interface TableUsage {
   ownership: 'shared' | 'moves_with_module' | 'stays'
 }
 
+export interface ReadinessFactor {
+  key: string
+  name: string
+  score?: number
+  weight: number
+  detail: string
+  findings: string[]
+}
+
+export interface PlanStep {
+  order: number
+  phase: string
+  title: string
+  pattern: string
+  why: string
+  tasks: string[]
+  effort: 'S' | 'M' | 'L'
+  rollback: string
+  observability: string
+  findings: string[]
+}
+
+export interface MigrationPlan {
+  module: string
+  readiness: {
+    score: number
+    band: 'ready' | 'needs_preparation' | 'not_ready'
+    factors: ReadinessFactor[]
+    blockers: string[]
+    weights: Record<string, number>
+    assumptions: string[]
+  }
+  steps: PlanStep[]
+  testing: string[]
+  risks: string[]
+  caveat: string
+}
+
 export interface ExtractionReport {
   module: string
   matchedBy: 'project' | 'namespace'
@@ -157,6 +195,7 @@ export interface ExtractionReport {
   contractTypes: string[]
   findings: Finding[]
   distributed?: DistributedImpact
+  plan?: MigrationPlan
 }
 
 export interface NetworkAssumptions {
@@ -206,12 +245,67 @@ export interface DistributedImpact {
   limitations: string[]
 }
 
+export interface BoundaryMember {
+  id: string
+  name: string
+  kind: NodeKind
+  namespace?: string
+  project?: string
+}
+
+export interface LinkWeights {
+  code: number
+  data: number
+  history: number
+  total: number
+}
+
+export interface CandidateBoundary {
+  id: string
+  name: string
+  confidence: string
+  cohesion: number
+  types: number
+  core: string[]
+  projects: string[]
+  namespaces: { namespace: string; types: number }[]
+  tables: string[]
+  sharedTables: string[]
+  dependsOn: { candidate: string; weight: number }[]
+  usedBy: { candidate: string; weight: number }[]
+  internal: LinkWeights
+  external: LinkWeights
+  members: BoundaryMember[]
+}
+
+export interface BoundaryReport {
+  snapshotId: string
+  resolution: number
+  modularity: number
+  inputs: {
+    types: number
+    tables: number
+    codeLinks: number
+    dataLinks: number
+    historyUsed: boolean
+    historyCommits: number
+    historyLinks: number
+  }
+  candidates: CandidateBoundary[]
+  unclustered: BoundaryMember[]
+  namespaceSplits: { namespace: string; types: number; candidates: { candidate: string; types: number }[] }[]
+  sharedTables: { table: string; owner?: string; candidates: string[] }[]
+  alternatives: { label: string; resolution: number; modularity: number; candidates: { name: string; types: number }[] }[]
+  caveat: string
+}
+
 export interface Snapshot {
   graph: GraphDocument
   findings: FindingsDocument
   coverage: Coverage
   metrics?: MetricsDocument
   extractions: ExtractionReport[]
+  boundaries?: BoundaryReport
   manifest?: SnapshotManifest
 }
 

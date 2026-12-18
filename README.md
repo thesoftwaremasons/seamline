@@ -53,6 +53,24 @@ In a terminal it looks like this, with an extraction report from `--extract Shop
 
 The output is coloured and shows a spinner while it works. Output is plain when redirected, with `--no-color`, or when `NO_COLOR` is set. `--format json` prints only JSON.
 
+## Candidate boundaries
+
+Before you decide what to extract, ask Seamline where the seams are. Every `analyze` run clusters the solution's types into candidate modules with the Louvain community detection algorithm, using three kinds of evidence:
+
+- **Code**: references, calls, inheritance and interface implementations between types, weighted by the number of call sites.
+- **Data**: which types read and write which EF Core tables. Tables are clustered too, so each table lands with the code that uses it most.
+- **History** (with `--history`): files that changed in the same commits. Seamline runs `git log` read-only on the solution folder, ignores commits that touch more than 40 files, and only counts pairs that changed together at least twice.
+
+```bash
+seamline analyze MySolution.sln --history
+```
+
+For each candidate it reports its cohesion (the share of its links that stay inside it), its core types, the namespaces and projects it spans, the tables it owns, the tables it shares with other candidates, and which candidates it depends on. It also lists namespaces that are split across candidates, which are often the first refactoring a migration needs, and a coarser and a finer alternative partition. `--resolution` sets the granularity: lower values give fewer, larger candidates.
+
+![Candidate boundaries for the sample application in the dashboard](docs/images/boundaries.png)
+
+The result is the same for the same input. Candidates are technical boundaries to start a conversation with domain experts, not validated bounded contexts; Louvain can also join loosely related types when nothing else pulls them apart.
+
 ## Extraction impact
 
 Before you carve a module out of a monolith, ask Seamline what will break:
@@ -128,6 +146,33 @@ seamline analyze MySolution.sln --extract Shop.Inventory --assume rtt=5ms --assu
 | `latency-budget` | 100 ms | Added latency that raises `SL-DIST-001` |
 | `availability-target` | 99.9% | Path availability below which `SL-DIST-002` is raised |
 
+## Readiness and migration plan
+
+Every extraction report ends with a readiness score and an incremental migration plan. `seamline plan` builds them from a saved snapshot, without analysing again:
+
+```bash
+seamline plan .                                  # rank every project into a proposed extraction order
+seamline plan . --module Shop.Inventory          # the full plan for one module
+seamline plan . --format markdown > plan.md      # ranking and every plan, ready for a design document
+```
+
+Readiness is a weighted score out of 100 from six factors, each with the evidence behind it:
+
+| Factor | Measures | Weight |
+|---|---|---|
+| `coupling` | Share of the module's dependencies that stay inside it; halved when the module and the rest call each other | 3 |
+| `data` | Tables that move with the module against tables shared with code that stays | 3 |
+| `transactions` | Local transactions the boundary would split | 2 |
+| `runtime` | Added latency, path availability and calls in loops from the distributed model | 2 |
+| `tests` | Module types referenced from test projects (not scored when no test project was analysed) | 1 |
+| `deployment` | Whether the module is a project of its own | 1 |
+
+Change a weight with `--readiness-weight data=5` (repeatable). Critical findings, such as a split transaction, are listed as blockers and keep the band below `ready` whatever the score. Infrastructure, configuration and operational maturity are not visible in code and are not scored.
+
+The plan turns the findings into ordered steps in four phases: prepare inside the monolith (move the module into its own project, break two-way dependencies, put an interface in front of it with branch by abstraction, add batch operations for calls in loops), separate data (expand and contract for each shared table, sagas with an outbox for split transactions), extract (Strangler Fig behind a feature flag, parallel runs on read paths, timeouts and circuit breakers), and cut over. Each step names its pattern, tasks, effort, rollback and what to observe, and links the findings it answers. Seamline never changes code; the plan is for people to review.
+
+![Migration plan for Shop.Inventory in the dashboard](docs/images/migration-plan.png)
+
 ## Runtime evidence
 
 Static analysis sees what the code says. OpenTelemetry traces show what it does: calls made through interfaces, DI or HTTP that no code reference reveals, raw SQL, and how long a network hop really takes. Export traces as OTLP JSON (the OpenTelemetry Collector `file` exporter, or any OTLP/HTTP JSON payload) and add them to a run:
@@ -152,7 +197,7 @@ The report also measures the network round trip (client span minus server span) 
 
 ## Dashboard
 
-A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, and the extraction reports.
+A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, candidate boundaries drawn over the type graph, and the extraction reports.
 
 ![Seamline dashboard showing the Shop.Inventory extraction report](docs/images/dashboard.png)
 
@@ -188,6 +233,67 @@ On GitHub Actions each failing finding is also written as an annotation, so it s
 - run: dotnet run --project path/to/Seamline/src/Seamline.Cli -- check . --baseline architecture/findings.json
 ```
 
+### Architecture policies
+
+Write the rules your architecture should keep in a YAML (or JSON) policy and check them on every pull request:
+
+```yaml
+version: 1
+rules:
+  - id: SHOP001
+    name: Domain does not depend on application services
+    severity: major
+    source: { namespace: "*.Domain" }
+    target: { namespace: "*.Application" }
+
+  - id: SHOP003
+    name: Only Inventory writes stock
+    severity: critical
+    relationship: writes
+    source: { project: "*", exclude: { project: Shop.Inventory } }
+    target: { table: stock_items }
+
+  - id: SHOP004
+    name: Payments depends only on shared code
+    action: only
+    source: { project: Shop.Payments }
+    target: { project: Shop.Shared }
+
+  - id: SHOP005
+    name: No dependency cycles between namespaces
+    type: no_cycles
+    scope: namespace
+
+exemptions:
+  - rule: SHOP001
+    source: { type: Order }
+    reason: Order totals still read the pricing policy; moving it is planned
+    expires: 2027-03-31
+```
+
+```bash
+seamline check . --policy seamline.policy.yaml --sarif seamline.sarif
+```
+
+- **Selectors** match `project`, `namespace`, `type` (simple or full name), `table` or `package` (NuGet) with `*` and `?` wildcards, and can `exclude` another selector. Project references only count for rules whose selectors name projects or packages.
+- **Relationships**: `depends_on` (default, any dependency), `calls`, `references`, `inherits`, `implements`, `reads`, `writes` or `uses_table`.
+- **Actions**: `deny` (default) forbids the dependency; `only` allows the source to depend on nothing but the target and itself.
+- **`no_cycles`** rules forbid cycles at `project`, `namespace` or `type` scope, optionally limited to cycles that touch `source`.
+- **Exemptions** need a reason and can expire. An expired exemption stops applying and raises `SL-GOV-001`; one that no longer matches anything raises `SL-GOV-002`, so stale exemptions get cleaned up.
+
+Violations are findings like any other: they have stable ids, count towards `--fail-on`, can be put in a baseline, and become annotations on GitHub. A policy that does not parse or validate exits with code 4, not 1, so a broken policy is never mistaken for a violation. [`fixtures/SampleApplication/seamline.policy.yaml`](fixtures/SampleApplication/seamline.policy.yaml) is a complete example.
+
+`--sarif` writes every finding and violation as SARIF 2.1.0. Upload it to GitHub code scanning to see them in the Security tab and on pull requests:
+
+```yaml
+- run: seamline analyze MyApp.sln
+- run: seamline check . --policy seamline.policy.yaml --sarif seamline.sarif
+- uses: github/codeql-action/upload-sarif@v3
+  if: always()
+  with:
+    sarif_file: seamline.sarif
+```
+
 ## Use it from an AI agent (MCP)
 
 `seamline mcp` serves saved snapshots over the [Model Context Protocol](https://modelcontextprotocol.io/) on stdio, so a coding agent can ask architecture questions and get answers backed by source locations instead of guessing from the files it happened to open.
@@ -215,8 +321,12 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `get_dependencies` | What an element uses or is used by, rolled up to its own level |
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
-| `get_runtime_evidence` | What OpenTelemetry traces showed: service calls with p50 and p99, calls and tables the static graph missed, long synchronous chains and the measured round trip |
+| `get_candidate_boundaries` | Candidate modules from clustering code, data and change history, with cohesion, shared tables and split namespaces |
+| `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
+| `check_policy` | Violations of the repository's architecture policy, after exemptions |
+| `get_runtime_evidence` | What OpenTelemetry traces showed: service calls with p50 and p99, calls and tables the static graph missed, long synchronous chains and the measured round trip |
+| `diff_snapshots` | Architectural drift between two snapshots |
 | `list_snapshots` | Snapshots available, newest first |
 
 Every tool takes an optional `snapshot` id and defaults to the latest one.
@@ -243,7 +353,8 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `graph.json` | Nodes, edges with every call site, and the evidence for each |
 | `findings.json` | Cycles, coverage problems and dynamic calls, each with severity, confidence and evidence |
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
-| `extraction-<module>.json` | The extraction impact report for each `--extract` module |
+| `extraction-<module>.json` | The extraction impact report, readiness and migration plan for each `--extract` module |
+| `boundaries.json` | Candidate boundaries, split namespaces, shared tables and alternative partitions |
 | `runtime.json` | Services, service calls, unconfirmed method calls, tables, call chains and round-trip calibration from `--traces` |
 | `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
@@ -262,15 +373,17 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `SL-DYN-001` | Call through reflection or `dynamic` | info |
 | `SL-DATA-001` | EF Core query or write inside a loop (N+1 query) | major |
 | `SL-RUN-001` … `SL-RUN-004` | Runtime behaviour the static graph does not show (see [Runtime evidence](#runtime-evidence)) | minor to major |
+| `SL-GOV-001` | A policy exemption has expired | minor |
+| `SL-GOV-002` | A policy exemption no longer matches any violation | info |
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | `seamline check` found new findings at or above `--fail-on` |
+| 1 | `seamline check` found new findings at or above `--fail-on`, or `seamline diff --fail-on-drift` found drift |
 | 3 | Analysis failed |
-| 4 | Usage error |
+| 4 | Usage error, including a policy that does not parse or validate |
 | 130 | Cancelled |
 
 ## How it is built
@@ -281,10 +394,13 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Analysis.DotNet` | The Roslyn adapter: safe and trusted loading, declarations, calls, references, tables, and loop and transaction context. The only project that references `Microsoft.CodeAnalysis` |
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
-| `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Discovery` | Candidate boundaries: Louvain clustering over code, data and git change coupling |
+| `Seamline.Migration` | Extraction impact analysis, readiness scoring and migration planning for a proposed service boundary |
+| `Seamline.Governance` | Architecture policies (YAML or JSON), exemptions with expiry, and SARIF output |
+| `Seamline.Drift` | Comparison of two snapshots: dependencies, table access, findings, cycles, coupling and elements |
 | `Seamline.Runtime` | OTLP JSON trace reader and the comparison of observed behaviour with the static graph |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
-| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `runtime`, `dashboard` and `mcp` |
+| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `diff`, `history`, `runtime`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

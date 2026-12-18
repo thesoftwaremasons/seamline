@@ -11,6 +11,8 @@ const props = defineProps<{
   highlightNodes: Set<string>
   highlightPairs: Set<string>
   moduleNodes: Set<string>
+  groups?: Map<string, string> | null
+  groupOrder?: Map<string, number> | null
 }>()
 
 const emit = defineEmits<{ select: [id: string | null] }>()
@@ -28,30 +30,32 @@ function projectOrder(): Map<string, number> {
 }
 
 function elements(): ElementDefinition[] {
-  const order = projectOrder()
+  const byCandidate = props.level === 'type' && props.groups && props.groupOrder
+  const order = byCandidate ? props.groupOrder! : projectOrder()
   const nodes = props.index.visibleNodes(props.level)
   const visible = new Set(nodes.map((n) => n.id))
   const grouped = props.level !== 'project'
+  const groupOf = (id: string) => (byCandidate ? props.groups!.get(id) ?? 'Not considered' : props.index.project(id)?.name ?? '')
   const result: ElementDefinition[] = []
   if (grouped) {
-    const projects = new Set(nodes.map((n) => props.index.project(n.id)?.name ?? ''))
-    for (const project of [...projects].sort()) {
-      result.push({ data: { id: `group:${project}`, label: project, color: seriesColor(order.get(project) ?? 99, dark.matches) }, classes: 'group' })
+    const groups = new Set(nodes.map((n) => groupOf(n.id)))
+    for (const group of [...groups].sort((a, b) => (order.get(a) ?? 99) - (order.get(b) ?? 99) || a.localeCompare(b))) {
+      result.push({ data: { id: `group:${group}`, label: group, color: seriesColor(order.get(group) ?? 99, dark.matches) }, classes: 'group' })
     }
   }
-  const perProject = new Map<string, number>()
+  const perGroup = new Map<string, number>()
   for (const n of nodes) {
-    const project = props.index.project(n.id)?.name ?? ''
-    const slot = order.get(project) ?? 0
-    const i = perProject.get(project) ?? 0
-    perProject.set(project, i + 1)
+    const group = groupOf(n.id)
+    const slot = order.get(group) ?? 0
+    const i = perGroup.get(group) ?? 0
+    perGroup.set(group, i + 1)
     result.push({
       data: {
         id: n.id,
         label: n.name,
-        project,
-        parent: grouped ? `group:${project}` : undefined,
-        color: seriesColor(order.get(project) ?? 99, dark.matches),
+        project: props.index.project(n.id)?.name ?? '',
+        parent: grouped ? `group:${group}` : undefined,
+        color: seriesColor(order.get(group) ?? 99, dark.matches),
         kind: n.kind,
       },
       position: { x: (slot % 4) * 420 + (i % 4) * 90, y: Math.floor(slot / 4) * 420 + Math.floor(i / 4) * 70 },
@@ -185,7 +189,7 @@ onBeforeUnmount(() => {
   dark.removeEventListener('change', render)
   cy?.destroy()
 })
-watch(() => [props.index, props.level], render)
+watch(() => [props.index, props.level, props.groups], render)
 watch(() => [props.highlightNodes, props.highlightPairs, props.moduleNodes], applyHighlight)
 
 defineExpose({ fit: () => cy?.fit(undefined, 30) })

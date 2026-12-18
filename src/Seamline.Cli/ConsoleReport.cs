@@ -1,4 +1,5 @@
 using Seamline.Analysis.DotNet;
+using Seamline.Discovery;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Migration;
@@ -12,8 +13,9 @@ namespace Seamline.Cli;
 internal static class ConsoleReport
 {
     private const int FindingsPerRule = 5;
+    private const int BoundariesShown = 8;
 
-    private static readonly Dictionary<string, string> RuleNames = new(StringComparer.Ordinal)
+    public static readonly IReadOnlyDictionary<string, string> RuleNames = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["SL-CYCLE-001"] = "Namespace dependency cycle",
         ["SL-CYCLE-002"] = "Type dependency cycle",
@@ -22,6 +24,8 @@ internal static class ConsoleReport
         ["SL-COV-002"] = "Unresolved references",
         ["SL-DYN-001"] = "Call through reflection or dynamic",
         ["SL-DATA-001"] = "Database query inside a loop",
+        ["SL-GOV-001"] = "Policy exemption expired",
+        ["SL-GOV-002"] = "Policy exemption matches nothing",
         ["SL-RUN-001"] = "Runtime call missing from the static graph",
         ["SL-RUN-002"] = "Runtime dependency between services",
         ["SL-RUN-003"] = "Table access invisible to static analysis",
@@ -143,15 +147,155 @@ internal static class ConsoleReport
             }
         }
 
+        var readiness = report.Plan?.Readiness is { } r
+            ? new Markup(Invariant($"Readiness {Score(r)} · {report.Plan!.Steps.Count} step plan: [grey]seamline plan --module {Markup.Escape(report.Module)}[/]"))
+            : new Markup(string.Empty);
+
         var assumptions = new Markup(Invariant($"[grey]Model, not measurement: {a.RoundTripMs:0.##} ms per round trip (p99 {a.RoundTripP99Ms:0.##} ms), loops run {a.LoopIterations}×, {a.ServiceAvailability * 100:0.###}% service availability, {a.CallFailureRate * 100:0.###}% call failures. Change with --assume.[/]"));
 
         console.WriteLine();
-        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), assumptions))
+        console.Write(new Panel(new Rows(numbers, new Text(string.Empty), tree, new Text(string.Empty), readiness, assumptions))
             .Header(Invariant($" Extraction impact: [bold]{Markup.Escape(report.Module)}[/] "))
             .Border(BoxBorder.Rounded)
             .BorderColor(Color.Grey)
             .Padding(1, 0, 1, 0));
     }
+
+    public static void Boundaries(IAnsiConsole console, BoundaryReport report)
+    {
+        if (report.Candidates.Count == 0)
+        {
+            return;
+        }
+
+        var table = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Candidate")
+            .AddColumn(new TableColumn("Types").RightAligned())
+            .AddColumn(new TableColumn("Cohesion").RightAligned())
+            .AddColumn("Core types")
+            .AddColumn("Shared tables")
+            .AddColumn("Confidence");
+        foreach (var candidate in report.Candidates.Take(BoundariesShown))
+        {
+            table.AddRow(
+                new Markup(Invariant($"[bold]{Markup.Escape(candidate.Name)}[/]")),
+                new Text(Invariant($"{candidate.Types}")),
+                new Markup(Invariant($"{Highlight($"{candidate.Cohesion * 100:0}%", candidate.Cohesion < 0.5)}")),
+                new Text(string.Join(", ", candidate.Core)),
+                new Markup(candidate.SharedTables.Count == 0 ? "[grey]none[/]" : Invariant($"[darkorange]{Markup.Escape(string.Join(", ", candidate.SharedTables))}[/]")),
+                new Text(WireName.Of(candidate.Confidence)));
+        }
+
+        var history = report.Inputs.HistoryUsed
+            ? Invariant($"{report.Inputs.HistoryCommits:N0} commits of git history")
+            : "no git history (add --history)";
+        var notes = new List<IRenderable>
+        {
+            table,
+            new Markup(Invariant($"[grey]Modularity {report.Modularity:0.00} from code dependencies, shared tables and {history}.{(report.Candidates.Count > BoundariesShown ? $" {report.Candidates.Count - BoundariesShown} more in boundaries.json." : string.Empty)}[/]")),
+        };
+        foreach (var split in report.NamespaceSplits.Take(3))
+        {
+            notes.Add(new Markup(Invariant($"[grey]•[/] {Markup.Escape(split.Namespace)} [grey]is split across[/] {Markup.Escape(string.Join(", ", split.Candidates.Select(c => $"{c.Candidate} ({c.Types})")))}")));
+        }
+
+        notes.Add(new Markup(Invariant($"[grey]{Markup.Escape(report.Caveat)}[/]")));
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(notes))
+            .Header(" Candidate boundaries ")
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static void Ranking(IAnsiConsole console, IReadOnlyList<RankedExtraction> ranking)
+    {
+        var table = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn(new TableColumn("#").RightAligned())
+            .AddColumn("Module")
+            .AddColumn(new TableColumn("Readiness").RightAligned())
+            .AddColumn("Band")
+            .AddColumn(new TableColumn("Blockers").RightAligned())
+            .AddColumn(new TableColumn("Steps").RightAligned());
+        foreach (var r in ranking)
+        {
+            table.AddRow(
+                new Text(Invariant($"{r.Rank}")),
+                new Markup(Invariant($"[bold]{Markup.Escape(r.Module)}[/]")),
+                new Text(Invariant($"{r.Score}/100")),
+                new Markup(BandMarkup(r.Band)),
+                Number(r.Blockers.Count),
+                new Text(Invariant($"{r.Steps}")));
+        }
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(table, new Markup("[grey]Ordered by blockers, then readiness. Show one plan with --module, or all with --format markdown.[/]")))
+            .Header(" Proposed extraction order ")
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    public static void Plan(IAnsiConsole console, MigrationPlan plan)
+    {
+        var r = plan.Readiness;
+        var factors = new Table().Border(TableBorder.Simple).BorderColor(Color.Grey)
+            .AddColumn("Factor")
+            .AddColumn(new TableColumn("Score").RightAligned())
+            .AddColumn(new TableColumn("Weight").RightAligned())
+            .AddColumn("Evidence");
+        foreach (var f in r.Factors)
+        {
+            factors.AddRow(
+                new Text(f.Name),
+                new Markup(f.Score is { } score ? Highlight(Invariant($"{score * 100:0}%"), score < 0.5) : "[grey]not scored[/]"),
+                new Text(Invariant($"{f.Weight:0.#}")),
+                new Text(f.Detail));
+        }
+
+        var steps = new Tree(new Markup("[bold]Steps[/]")).Guide(TreeGuide.Line);
+        foreach (var phase in plan.Steps.GroupBy(s => s.Phase))
+        {
+            var node = steps.AddNode(new Markup(Invariant($"[bold]{Markup.Escape(phase.Key)}[/]")));
+            foreach (var step in phase)
+            {
+                var item = node.AddNode(new Markup(Invariant($"{step.Order}. {Markup.Escape(step.Title)} [grey]({Markup.Escape(step.Pattern)}, effort {step.Effort})[/]")));
+                foreach (var task in step.Tasks)
+                {
+                    item.AddNode(new Markup(Invariant($"[grey]{Markup.Escape(task)}[/]")));
+                }
+            }
+        }
+
+        var rows = new List<IRenderable> { new Markup(Invariant($"Readiness {Score(r)}")), factors };
+        if (r.Blockers.Count > 0)
+        {
+            rows.Add(new Markup(Invariant($"[bold red]Blockers[/] {Markup.Escape(string.Join("; ", r.Blockers))}")));
+        }
+
+        rows.Add(new Text(string.Empty));
+        rows.Add(steps);
+        rows.Add(new Text(string.Empty));
+        rows.Add(new Markup(Invariant($"[grey]{Markup.Escape(plan.Caveat)}[/]")));
+
+        console.WriteLine();
+        console.Write(new Panel(new Rows(rows))
+            .Header(Invariant($" Migration plan: [bold]{Markup.Escape(plan.Module)}[/] "))
+            .Border(BoxBorder.Rounded)
+            .BorderColor(Color.Grey)
+            .Padding(1, 0, 1, 0));
+    }
+
+    private static string Score(ReadinessAssessment r) =>
+        Invariant($"[bold]{r.Score}/100[/] {BandMarkup(r.Band)}");
+
+    private static string BandMarkup(string band) => band switch
+    {
+        "ready" => "[green]ready[/]",
+        "needs_preparation" => "[yellow]needs preparation[/]",
+        _ => "[red]not ready[/]",
+    };
 
     public static void Runtime(IAnsiConsole console, RuntimeReport report)
     {

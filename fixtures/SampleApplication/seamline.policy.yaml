@@ -1,0 +1,38 @@
+version: 1
+name: Shop architecture
+rules:
+  - id: SHOP001
+    name: Domain does not depend on application services
+    severity: major
+    source: { namespace: "*.Domain" }
+    target: { namespace: "*.Application" }
+
+  - id: SHOP002
+    name: Orders uses Inventory only through its interface
+    severity: critical
+    source: { project: Shop.Orders }
+    target: { project: Shop.Inventory, exclude: { type: IInventoryService } }
+
+  - id: SHOP003
+    name: Only Inventory writes stock
+    severity: critical
+    relationship: writes
+    source: { project: "*", exclude: { project: Shop.Inventory } }
+    target: { table: stock_items }
+
+  - id: SHOP004
+    name: Payments depends only on shared code
+    action: only
+    source: { project: Shop.Payments }
+    target: { project: Shop.Shared }
+
+  - id: SHOP005
+    name: No dependency cycles between namespaces
+    type: no_cycles
+    scope: namespace
+
+exemptions:
+  - rule: SHOP001
+    source: { type: Order }
+    reason: Order totals still read the pricing policy; moving it is planned
+    expires: 2027-03-31

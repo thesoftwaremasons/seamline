@@ -2,6 +2,7 @@ using System.IO.Pipelines;
 using System.Text.Json;
 using Seamline.Analysis.DotNet;
 using Seamline.Cli;
+using Seamline.Discovery;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Mcp;
@@ -26,7 +27,7 @@ public sealed class SnapshotFixture : IAsyncLifetime
         var (result, findings) = await Fixture.AnalyzeAsync(AnalysisMode.Safe);
         Result = result;
         Runtime = RuntimeAnalyzer.Analyze(result.Graph, result.Snapshot.Id, TraceReader.Read([Fixture.Traces]));
-        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings.With(Runtime.Findings), [], Runtime, CancellationToken.None);
+        await SnapshotWriter.WriteAsync(Root, "SampleApplication.slnx", result, findings.With(Runtime.Findings), [], BoundaryDiscovery.Discover(result.Graph, result.Snapshot.Id), Runtime, CancellationToken.None);
     }
 
     public ValueTask DisposeAsync()
@@ -53,7 +54,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "get_runtime_evidence", "list_findings", "list_snapshots"],
+            ["assess_extraction", "check_policy", "diff_snapshots", "explain_dependency", "find_nodes", "get_candidate_boundaries", "get_dependencies", "get_finding", "get_metrics", "get_overview", "get_runtime_evidence", "list_findings", "list_snapshots", "plan_migration"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -145,6 +146,70 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var kinds = dependencies.RootElement.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("node").GetProperty("kind").GetString()).Distinct().ToList();
         Assert.DoesNotContain("method", kinds);
         Assert.Contains(dependencies.RootElement.GetProperty("dependencies").EnumerateArray(), d => d.GetProperty("node").GetProperty("name").GetString() == "Shop.Inventory");
+    }
+
+    [Fact]
+    public async Task Candidate_boundaries_come_from_the_snapshot()
+    {
+        using var boundaries = await CallAsync("get_candidate_boundaries", []);
+
+        var candidates = boundaries.RootElement.GetProperty("candidates").EnumerateArray().ToList();
+        Assert.NotEmpty(candidates);
+        var payments = candidates.Single(c => c.GetProperty("name").GetString() == "Shop.Payments");
+
+        using var detail = await CallAsync("get_candidate_boundaries", new() { ["candidate"] = "shop.payments" });
+        Assert.Equal(payments.GetProperty("types").GetInt32(), detail.RootElement.GetProperty("members").GetArrayLength());
+
+        using var coarse = await CallAsync("get_candidate_boundaries", new() { ["resolution"] = 0.25 });
+        Assert.True(coarse.RootElement.GetProperty("candidates").GetArrayLength() <= candidates.Count);
+    }
+
+    [Fact]
+    public async Task Migration_plans_rank_projects_and_detail_one()
+    {
+        using var ranking = await CallAsync("plan_migration", []);
+        var modules = ranking.RootElement.GetProperty("ranking").EnumerateArray().Select(r => r.GetProperty("module").GetString()).ToList();
+        Assert.Contains("Shop.Inventory", modules);
+        Assert.DoesNotContain("Shop.Web", modules);
+
+        using var plan = await CallAsync("plan_migration", new() { ["module"] = "Shop.Inventory", ["weights"] = new[] { "tests=0" } });
+        var patterns = plan.RootElement.GetProperty("steps").EnumerateArray().Select(s => s.GetProperty("pattern").GetString()).ToList();
+        Assert.Contains("Strangler Fig", patterns);
+        Assert.Equal(0, plan.RootElement.GetProperty("readiness").GetProperty("weights").GetProperty("tests").GetDouble());
+    }
+
+    [Fact]
+    public async Task Policy_violations_are_listed_with_locations()
+    {
+        File.WriteAllText(Path.Combine(snapshot.Root, "policy.yaml"), """
+            version: 1
+            rules:
+              - id: ORD001
+                source: { namespace: "Shop.Orders*" }
+                target: { namespace: "Shop.Inventory*" }
+            """);
+
+        using var result = await CallAsync("check_policy", new() { ["policy"] = Path.Combine(Path.GetFileName(snapshot.Root), "policy.yaml") });
+
+        var violation = result.RootElement.GetProperty("violations")[0];
+        Assert.Equal("ORD001", violation.GetProperty("ruleId").GetString());
+        Assert.NotEmpty(violation.GetProperty("locations").EnumerateArray());
+
+        var client = await ConnectAsync();
+        var missing = await client.CallToolAsync("check_policy", new Dictionary<string, object?> { ["policy"] = "../outside.yaml" }, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(missing.IsError);
+    }
+
+    [Fact]
+    public async Task Drift_needs_two_snapshots_and_compares_one_with_itself_cleanly()
+    {
+        var client = await ConnectAsync();
+        var single = await client.CallToolAsync("diff_snapshots", new Dictionary<string, object?>(), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(single.IsError);
+
+        var id = snapshot.Result.Snapshot.Id;
+        using var same = await CallAsync("diff_snapshots", new() { ["base"] = id, ["head"] = id });
+        Assert.False(same.RootElement.GetProperty("summary").GetProperty("hasStructuralDrift").GetBoolean());
     }
 
     [Fact]

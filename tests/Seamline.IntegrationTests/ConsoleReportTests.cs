@@ -17,6 +17,7 @@ public class ConsoleReportTests
         ConsoleReport.Summary(console, "SampleApplication.slnx", result, findings);
         ConsoleReport.Findings(console, findings, "snapshot");
         ConsoleReport.Extraction(console, report);
+        ConsoleReport.Plan(console, report.Plan!);
 
         var text = writer.ToString();
         Assert.DoesNotContain('\u001b', text);
@@ -26,6 +27,9 @@ public class ConsoleReportTests
         Assert.Contains("SL-CYCLE-001 Namespace dependency cycle ×2", text, StringComparison.Ordinal);
         Assert.Contains("Extraction impact: Shop.Inventory", text, StringComparison.Ordinal);
         Assert.Contains("4 of 12 entry points fail", text, StringComparison.Ordinal);
+        Assert.Contains("seamline plan --module Shop.Inventory", text, StringComparison.Ordinal);
+        Assert.Contains("Migration plan: Shop.Inventory", text, StringComparison.Ordinal);
+        Assert.Contains("Strangler Fig", text, StringComparison.Ordinal);
         Assert.All(text.Split('\n'), line => Assert.True(line.TrimEnd().Length <= 120, line));
     }
 }
