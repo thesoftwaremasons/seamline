@@ -235,6 +235,10 @@ If the repository sits in a folder whose path contains `#` (for example `C:\User
 
 The [VS Code extension](editors/vscode) runs `seamline analyze`, puts every finding that has a source location in the Problems panel at the line that proves it (cycles, N+1 queries, policy violations and extraction risks), reloads when `.seamline/latest.json` changes, and opens this dashboard in a panel beside the code. Build it with `cd editors/vscode && npm ci && npm run package`, then install `seamline.vsix` with **Extensions: Install from VSIX**.
 
+### In Visual Studio
+
+The [Visual Studio extension](editors/visualstudio) adds **Analyze with Seamline**, **Reload Seamline findings** and **Open the Seamline dashboard** to the Tools menu. Findings with a source location go to the Error List at the line that proves them, with their rule id, and reload when `.seamline/latest.json` changes. It targets Visual Studio 2022 17.14 or later; build it on Windows with `dotnet build editors/visualstudio/Seamline.VisualStudio.slnx -c Release` and open the `.vsix` it writes.
+
 ## Use it in CI
 
 `seamline check` turns the latest snapshot into a pass or fail. It exits with code 1 when there are findings at or above `--fail-on` (`info`, `minor`, `major` or `critical`; default `major`) that are not in the baseline.

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/Seamline.VisualStudio/Seamline.VisualStudio.csproj" />
+  <Project Path="tests/Seamline.VisualStudio.Tests/Seamline.VisualStudio.Tests.csproj" />
+</Solution>

@@ -40,6 +40,7 @@ npm run build
 | Comparing snapshots over time | `src/Seamline.Drift` |
 | Anything learned from OpenTelemetry traces | `src/Seamline.Runtime` |
 | How findings appear in VS Code | `editors/vscode` (`npm test`, `npm run package`) |
+| How findings appear in Visual Studio | `editors/visualstudio` (its own `Seamline.VisualStudio.slnx`; snapshot reading is tested on any OS) |
 | A question an AI agent should be able to ask | `src/Seamline.Mcp/SeamlineTools.cs` |
 
 ## Adding a rule
