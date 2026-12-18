@@ -5,12 +5,13 @@ using Seamline.Findings;
 using Seamline.Graph.Metrics;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;
+using Seamline.Runtime;
 
 namespace Seamline.Cli;
 
 internal static class SnapshotWriter
 {
-    public static async Task<string> WriteAsync(string outputRoot, string input, AnalysisResult result, FindingsDocument findings, IReadOnlyList<ExtractionReport> extractions, BoundaryReport boundaries, CancellationToken cancellationToken)
+    public static async Task<string> WriteAsync(string outputRoot, string input, AnalysisResult result, FindingsDocument findings, IReadOnlyList<ExtractionReport> extractions, BoundaryReport boundaries, RuntimeReport? runtime, CancellationToken cancellationToken)
     {
         var directory = Path.Combine(outputRoot, "snapshots", result.Snapshot.Id);
         Directory.CreateDirectory(directory);
@@ -23,7 +24,7 @@ internal static class SnapshotWriter
             ("coverage.json", result.Coverage),
             ("metrics.json", CouplingMetrics.Compute(result.Graph, result.Snapshot.Id)),
             ("boundaries.json", boundaries),
-        }.Concat(extractionFiles).ToArray();
+        }.Concat(extractionFiles).Concat(runtime is null ? [] : [("runtime.json", (object)runtime)]).ToArray();
 
         foreach (var (name, content) in files)
         {

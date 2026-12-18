@@ -37,6 +37,7 @@ npm run build
 | Anything about splitting a module into a service | `src/Seamline.Migration` |
 | Policy rules, exemptions or SARIF output | `src/Seamline.Governance` |
 | Comparing snapshots over time | `src/Seamline.Drift` |
+| Anything learned from OpenTelemetry traces | `src/Seamline.Runtime` |
 | A question an AI agent should be able to ask | `src/Seamline.Mcp/SeamlineTools.cs` |
 
 ## Adding a rule

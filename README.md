@@ -173,6 +173,28 @@ The plan turns the findings into ordered steps in four phases: prepare inside th
 
 ![Migration plan for Shop.Inventory in the dashboard](docs/images/migration-plan.png)
 
+## Runtime evidence
+
+Static analysis sees what the code says. OpenTelemetry traces show what it does: calls made through interfaces, DI or HTTP that no code reference reveals, raw SQL, and how long a network hop really takes. Export traces as OTLP JSON (the OpenTelemetry Collector `file` exporter, or any OTLP/HTTP JSON payload) and add them to a run:
+
+```bash
+seamline analyze MySolution.sln --traces traces.otlp.json
+seamline runtime . --traces traces.otlp.json
+```
+
+`analyze --traces` writes `runtime.json` next to the graph, adds the runtime findings to `findings.json` so `seamline check` gates them, and records each span it relied on as runtime evidence. `seamline runtime` compares traces with the latest saved snapshot without writing anything.
+
+Spans are matched to methods through `code.namespace` and `code.function`, and services to projects by `service.name` (`shop-web` matches `Shop.Web`). Use `--service-map pricing-api=Shop.Pricing` when the names differ.
+
+| Rule | What it finds | Severity |
+|---|---|---|
+| `SL-RUN-001` | A method call seen at runtime that the static graph does not have | minor |
+| `SL-RUN-002` | A call between services that no code reference explains | minor |
+| `SL-RUN-003` | A table accessed at runtime that static analysis did not see | major |
+| `SL-RUN-004` | A request that goes through three or more synchronous service hops | major |
+
+The report also measures the network round trip (client span minus server span) and prints it as `--assume rtt=… --assume rtt-p99=…`, so the extraction model can use your numbers instead of its defaults. The sample traces in `fixtures/traces` exercise every rule against the fixture application.
+
 ## Dashboard
 
 A small Vue 3 and Cytoscape.js app for exploring a snapshot: the dependency graph at project, namespace or type level, every finding with its evidence, coupling metrics with the main-sequence chart, candidate boundaries drawn over the type graph, and the extraction reports.
@@ -303,6 +325,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `plan_migration` | Readiness score with its factors and an incremental migration plan for a module, or a proposed extraction order for all projects |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
 | `check_policy` | Violations of the repository's architecture policy, after exemptions |
+| `get_runtime_evidence` | What OpenTelemetry traces showed: service calls with p50 and p99, calls and tables the static graph missed, long synchronous chains and the measured round trip |
 | `diff_snapshots` | Architectural drift between two snapshots |
 | `list_snapshots` | Snapshots available, newest first |
 
@@ -332,6 +355,7 @@ Each run writes a snapshot to `.seamline/snapshots/<id>/`:
 | `coverage.json` | Projects loaded, references resolved, and why the rest were not |
 | `extraction-<module>.json` | The extraction impact report, readiness and migration plan for each `--extract` module |
 | `boundaries.json` | Candidate boundaries, split namespaces, shared tables and alternative partitions |
+| `runtime.json` | Services, service calls, unconfirmed method calls, tables, call chains and round-trip calibration from `--traces` |
 | `metrics.json` | Afferent and efferent coupling, instability, abstractness and distance from the main sequence per project and namespace; fan-in and fan-out per type |
 | `manifest.json` | Input, mode and time of the run |
 
@@ -348,6 +372,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `SL-COV-002` | More than 10% of a project's references unresolved (test projects are skipped) | minor |
 | `SL-DYN-001` | Call through reflection or `dynamic` | info |
 | `SL-DATA-001` | EF Core query or write inside a loop (N+1 query) | major |
+| `SL-RUN-001` … `SL-RUN-004` | Runtime behaviour the static graph does not show (see [Runtime evidence](#runtime-evidence)) | minor to major |
 | `SL-GOV-001` | A policy exemption has expired | minor |
 | `SL-GOV-002` | A policy exemption no longer matches any violation | info |
 
@@ -373,8 +398,9 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Migration` | Extraction impact analysis, readiness scoring and migration planning for a proposed service boundary |
 | `Seamline.Governance` | Architecture policies (YAML or JSON), exemptions with expiry, and SARIF output |
 | `Seamline.Drift` | Comparison of two snapshots: dependencies, table access, findings, cycles, coupling and elements |
+| `Seamline.Runtime` | OTLP JSON trace reader and the comparison of observed behaviour with the static graph |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
-| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `diff`, `history`, `dashboard` and `mcp` |
+| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `plan`, `diff`, `history`, `runtime`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

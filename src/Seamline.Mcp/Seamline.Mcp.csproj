@@ -7,5 +7,6 @@
     <ProjectReference Include="..\Seamline.Discovery\Seamline.Discovery.csproj" />
     <ProjectReference Include="..\Seamline.Drift\Seamline.Drift.csproj" />
     <ProjectReference Include="..\Seamline.Governance\Seamline.Governance.csproj" />
+    <ProjectReference Include="..\Seamline.Runtime\Seamline.Runtime.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,1554 @@
+{
+ "resourceSpans": [
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "shop-web"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "sample"
+     },
+     "spans": [
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000100000001",
+       "name": "POST /orders/{id:guid}/place",
+       "kind": 2,
+       "startTimeUnixNano": "1766000000000000000",
+       "endTimeUnixNano": "1766000000060000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/orders/{id:guid}/place"
+         }
+        }
+       ]
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000100000002",
+       "name": "OrderService.PlaceAsync",
+       "kind": 1,
+       "startTimeUnixNano": "1766000000001000000",
+       "endTimeUnixNano": "1766000000058000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Orders.Application.OrderService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "PlaceAsync"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000001"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000000a",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000000002000000",
+       "endTimeUnixNano": "1766000000007000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000100000014",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000000003000000",
+       "endTimeUnixNano": "1766000000006000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000010000000a"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000000b",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000000008000000",
+       "endTimeUnixNano": "1766000000013000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000100000015",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000000009000000",
+       "endTimeUnixNano": "1766000000012000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000010000000b"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000001e",
+       "name": "INSERT shop.audit_log",
+       "kind": 3,
+       "startTimeUnixNano": "1766000000015000000",
+       "endTimeUnixNano": "1766000000017000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "INSERT"
+         }
+        },
+        {
+         "key": "db.query.text",
+         "value": {
+          "stringValue": "INSERT INTO audit_log (order_id, action) VALUES ($1, $2)"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000100000028",
+       "name": "POST",
+       "kind": 3,
+       "startTimeUnixNano": "1766000000018000000",
+       "endTimeUnixNano": "1766000000054000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "pricing-api"
+         }
+        },
+        {
+         "key": "url.full",
+         "value": {
+          "stringValue": "http://pricing-api/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "0000000200000001",
+       "name": "POST /orders/{id:guid}/place",
+       "kind": 2,
+       "startTimeUnixNano": "1766000001000000000",
+       "endTimeUnixNano": "1766000001063000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/orders/{id:guid}/place"
+         }
+        }
+       ]
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "0000000200000002",
+       "name": "OrderService.PlaceAsync",
+       "kind": 1,
+       "startTimeUnixNano": "1766000001001000000",
+       "endTimeUnixNano": "1766000001061000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Orders.Application.OrderService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "PlaceAsync"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000001"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000000a",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000001002000000",
+       "endTimeUnixNano": "1766000001007000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "0000000200000014",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000001003000000",
+       "endTimeUnixNano": "1766000001006000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000020000000a"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000000b",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000001008000000",
+       "endTimeUnixNano": "1766000001013000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "0000000200000015",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000001009000000",
+       "endTimeUnixNano": "1766000001012000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000020000000b"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000001e",
+       "name": "INSERT shop.audit_log",
+       "kind": 3,
+       "startTimeUnixNano": "1766000001015000000",
+       "endTimeUnixNano": "1766000001017000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "INSERT"
+         }
+        },
+        {
+         "key": "db.query.text",
+         "value": {
+          "stringValue": "INSERT INTO audit_log (order_id, action) VALUES ($1, $2)"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "0000000200000028",
+       "name": "POST",
+       "kind": 3,
+       "startTimeUnixNano": "1766000001018000000",
+       "endTimeUnixNano": "1766000001057000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "pricing-api"
+         }
+        },
+        {
+         "key": "url.full",
+         "value": {
+          "stringValue": "http://pricing-api/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000300000001",
+       "name": "POST /orders/{id:guid}/place",
+       "kind": 2,
+       "startTimeUnixNano": "1766000002000000000",
+       "endTimeUnixNano": "1766000002066000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/orders/{id:guid}/place"
+         }
+        }
+       ]
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000300000002",
+       "name": "OrderService.PlaceAsync",
+       "kind": 1,
+       "startTimeUnixNano": "1766000002001000000",
+       "endTimeUnixNano": "1766000002064000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Orders.Application.OrderService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "PlaceAsync"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000001"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000000a",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000002002000000",
+       "endTimeUnixNano": "1766000002007000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000300000014",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000002003000000",
+       "endTimeUnixNano": "1766000002006000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000030000000a"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000000b",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000002008000000",
+       "endTimeUnixNano": "1766000002013000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000300000015",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000002009000000",
+       "endTimeUnixNano": "1766000002012000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000030000000b"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000001e",
+       "name": "INSERT shop.audit_log",
+       "kind": 3,
+       "startTimeUnixNano": "1766000002015000000",
+       "endTimeUnixNano": "1766000002017000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "INSERT"
+         }
+        },
+        {
+         "key": "db.query.text",
+         "value": {
+          "stringValue": "INSERT INTO audit_log (order_id, action) VALUES ($1, $2)"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000300000028",
+       "name": "POST",
+       "kind": 3,
+       "startTimeUnixNano": "1766000002018000000",
+       "endTimeUnixNano": "1766000002060000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "pricing-api"
+         }
+        },
+        {
+         "key": "url.full",
+         "value": {
+          "stringValue": "http://pricing-api/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "0000000400000001",
+       "name": "POST /orders/{id:guid}/place",
+       "kind": 2,
+       "startTimeUnixNano": "1766000003000000000",
+       "endTimeUnixNano": "1766000003069000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/orders/{id:guid}/place"
+         }
+        }
+       ]
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "0000000400000002",
+       "name": "OrderService.PlaceAsync",
+       "kind": 1,
+       "startTimeUnixNano": "1766000003001000000",
+       "endTimeUnixNano": "1766000003067000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Orders.Application.OrderService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "PlaceAsync"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000001"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000000a",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000003002000000",
+       "endTimeUnixNano": "1766000003007000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "0000000400000014",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000003003000000",
+       "endTimeUnixNano": "1766000003006000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000040000000a"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000000b",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000003008000000",
+       "endTimeUnixNano": "1766000003013000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "0000000400000015",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000003009000000",
+       "endTimeUnixNano": "1766000003012000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000040000000b"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000001e",
+       "name": "INSERT shop.audit_log",
+       "kind": 3,
+       "startTimeUnixNano": "1766000003015000000",
+       "endTimeUnixNano": "1766000003017000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "INSERT"
+         }
+        },
+        {
+         "key": "db.query.text",
+         "value": {
+          "stringValue": "INSERT INTO audit_log (order_id, action) VALUES ($1, $2)"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "0000000400000028",
+       "name": "POST",
+       "kind": 3,
+       "startTimeUnixNano": "1766000003018000000",
+       "endTimeUnixNano": "1766000003063000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "pricing-api"
+         }
+        },
+        {
+         "key": "url.full",
+         "value": {
+          "stringValue": "http://pricing-api/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "0000000500000001",
+       "name": "POST /orders/{id:guid}/place",
+       "kind": 2,
+       "startTimeUnixNano": "1766000004000000000",
+       "endTimeUnixNano": "1766000004072000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/orders/{id:guid}/place"
+         }
+        }
+       ]
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "0000000500000002",
+       "name": "OrderService.PlaceAsync",
+       "kind": 1,
+       "startTimeUnixNano": "1766000004001000000",
+       "endTimeUnixNano": "1766000004070000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Orders.Application.OrderService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "PlaceAsync"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000001"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000000a",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000004002000000",
+       "endTimeUnixNano": "1766000004007000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "0000000500000014",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000004003000000",
+       "endTimeUnixNano": "1766000004006000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000050000000a"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000000b",
+       "name": "InventoryService.Reserve",
+       "kind": 1,
+       "startTimeUnixNano": "1766000004008000000",
+       "endTimeUnixNano": "1766000004013000000",
+       "attributes": [
+        {
+         "key": "code.namespace",
+         "value": {
+          "stringValue": "Shop.Inventory.InventoryService"
+         }
+        },
+        {
+         "key": "code.function",
+         "value": {
+          "stringValue": "Reserve"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "0000000500000015",
+       "name": "SELECT shop.stock_items",
+       "kind": 3,
+       "startTimeUnixNano": "1766000004009000000",
+       "endTimeUnixNano": "1766000004012000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "SELECT"
+         }
+        },
+        {
+         "key": "db.collection.name",
+         "value": {
+          "stringValue": "stock_items"
+         }
+        }
+       ],
+       "parentSpanId": "000000050000000b"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000001e",
+       "name": "INSERT shop.audit_log",
+       "kind": 3,
+       "startTimeUnixNano": "1766000004015000000",
+       "endTimeUnixNano": "1766000004017000000",
+       "attributes": [
+        {
+         "key": "db.system",
+         "value": {
+          "stringValue": "postgresql"
+         }
+        },
+        {
+         "key": "db.operation",
+         "value": {
+          "stringValue": "INSERT"
+         }
+        },
+        {
+         "key": "db.query.text",
+         "value": {
+          "stringValue": "INSERT INTO audit_log (order_id, action) VALUES ($1, $2)"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000002"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "0000000500000028",
+       "name": "POST",
+       "kind": 3,
+       "startTimeUnixNano": "1766000004018000000",
+       "endTimeUnixNano": "1766000004066000000",
+       "attributes": [
+        {
+         "key": "http.request.method",
+         "value": {
+          "stringValue": "POST"
+         }
+        },
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "pricing-api"
+         }
+        },
+        {
+         "key": "url.full",
+         "value": {
+          "stringValue": "http://pricing-api/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000002",
+       "status": {
+        "code": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "pricing-api"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "sample"
+     },
+     "spans": [
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "0000000100000029",
+       "name": "POST /prices/quote",
+       "kind": 2,
+       "startTimeUnixNano": "1766000000020000000",
+       "endTimeUnixNano": "1766000000052000000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000028"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000002a",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000000022000000",
+       "endTimeUnixNano": "1766000000048000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "tax-api"
+         }
+        }
+       ],
+       "parentSpanId": "0000000100000029"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "0000000200000029",
+       "name": "POST /prices/quote",
+       "kind": 2,
+       "startTimeUnixNano": "1766000001020000000",
+       "endTimeUnixNano": "1766000001055000000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000028"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000002a",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000001022000000",
+       "endTimeUnixNano": "1766000001048000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "tax-api"
+         }
+        }
+       ],
+       "parentSpanId": "0000000200000029"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "0000000300000029",
+       "name": "POST /prices/quote",
+       "kind": 2,
+       "startTimeUnixNano": "1766000002020000000",
+       "endTimeUnixNano": "1766000002058000000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000028"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000002a",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000002022000000",
+       "endTimeUnixNano": "1766000002048000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "tax-api"
+         }
+        }
+       ],
+       "parentSpanId": "0000000300000029"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "0000000400000029",
+       "name": "POST /prices/quote",
+       "kind": 2,
+       "startTimeUnixNano": "1766000003020000000",
+       "endTimeUnixNano": "1766000003061000000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000028"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000002a",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000003022000000",
+       "endTimeUnixNano": "1766000003048000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "tax-api"
+         }
+        }
+       ],
+       "parentSpanId": "0000000400000029"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "0000000500000029",
+       "name": "POST /prices/quote",
+       "kind": 2,
+       "startTimeUnixNano": "1766000004020000000",
+       "endTimeUnixNano": "1766000004064000000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/prices/quote"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000028",
+       "status": {
+        "code": 2
+       }
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000002a",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000004022000000",
+       "endTimeUnixNano": "1766000004048000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "tax-api"
+         }
+        }
+       ],
+       "parentSpanId": "0000000500000029"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "tax-api"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "sample"
+     },
+     "spans": [
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000002b",
+       "name": "GET /tax",
+       "kind": 2,
+       "startTimeUnixNano": "1766000000023500000",
+       "endTimeUnixNano": "1766000000046500000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/tax"
+         }
+        }
+       ],
+       "parentSpanId": "000000010000002a"
+      },
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000002c",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000000025000000",
+       "endTimeUnixNano": "1766000000043000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "rates-api"
+         }
+        }
+       ],
+       "parentSpanId": "000000010000002b"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000002b",
+       "name": "GET /tax",
+       "kind": 2,
+       "startTimeUnixNano": "1766000001023500000",
+       "endTimeUnixNano": "1766000001046500000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/tax"
+         }
+        }
+       ],
+       "parentSpanId": "000000020000002a"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000002c",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000001025000000",
+       "endTimeUnixNano": "1766000001043000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "rates-api"
+         }
+        }
+       ],
+       "parentSpanId": "000000020000002b"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000002b",
+       "name": "GET /tax",
+       "kind": 2,
+       "startTimeUnixNano": "1766000002023500000",
+       "endTimeUnixNano": "1766000002046500000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/tax"
+         }
+        }
+       ],
+       "parentSpanId": "000000030000002a"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000002c",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000002025000000",
+       "endTimeUnixNano": "1766000002043000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "rates-api"
+         }
+        }
+       ],
+       "parentSpanId": "000000030000002b"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000002b",
+       "name": "GET /tax",
+       "kind": 2,
+       "startTimeUnixNano": "1766000003023500000",
+       "endTimeUnixNano": "1766000003046500000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/tax"
+         }
+        }
+       ],
+       "parentSpanId": "000000040000002a"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000002c",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000003025000000",
+       "endTimeUnixNano": "1766000003043000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "rates-api"
+         }
+        }
+       ],
+       "parentSpanId": "000000040000002b"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000002b",
+       "name": "GET /tax",
+       "kind": 2,
+       "startTimeUnixNano": "1766000004023500000",
+       "endTimeUnixNano": "1766000004046500000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/tax"
+         }
+        }
+       ],
+       "parentSpanId": "000000050000002a"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000002c",
+       "name": "GET",
+       "kind": 3,
+       "startTimeUnixNano": "1766000004025000000",
+       "endTimeUnixNano": "1766000004043000000",
+       "attributes": [
+        {
+         "key": "server.address",
+         "value": {
+          "stringValue": "rates-api"
+         }
+        }
+       ],
+       "parentSpanId": "000000050000002b"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "resource": {
+    "attributes": [
+     {
+      "key": "service.name",
+      "value": {
+       "stringValue": "rates-api"
+      }
+     }
+    ]
+   },
+   "scopeSpans": [
+    {
+     "scope": {
+      "name": "sample"
+     },
+     "spans": [
+      {
+       "traceId": "00000000000000000000000000000001",
+       "spanId": "000000010000002d",
+       "name": "GET /rates",
+       "kind": 2,
+       "startTimeUnixNano": "1766000000026200000",
+       "endTimeUnixNano": "1766000000041800000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/rates"
+         }
+        }
+       ],
+       "parentSpanId": "000000010000002c"
+      },
+      {
+       "traceId": "00000000000000000000000000000002",
+       "spanId": "000000020000002d",
+       "name": "GET /rates",
+       "kind": 2,
+       "startTimeUnixNano": "1766000001026200000",
+       "endTimeUnixNano": "1766000001041800000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/rates"
+         }
+        }
+       ],
+       "parentSpanId": "000000020000002c"
+      },
+      {
+       "traceId": "00000000000000000000000000000003",
+       "spanId": "000000030000002d",
+       "name": "GET /rates",
+       "kind": 2,
+       "startTimeUnixNano": "1766000002026200000",
+       "endTimeUnixNano": "1766000002041800000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/rates"
+         }
+        }
+       ],
+       "parentSpanId": "000000030000002c"
+      },
+      {
+       "traceId": "00000000000000000000000000000004",
+       "spanId": "000000040000002d",
+       "name": "GET /rates",
+       "kind": 2,
+       "startTimeUnixNano": "1766000003026200000",
+       "endTimeUnixNano": "1766000003041800000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/rates"
+         }
+        }
+       ],
+       "parentSpanId": "000000040000002c"
+      },
+      {
+       "traceId": "00000000000000000000000000000005",
+       "spanId": "000000050000002d",
+       "name": "GET /rates",
+       "kind": 2,
+       "startTimeUnixNano": "1766000004026200000",
+       "endTimeUnixNano": "1766000004041800000",
+       "attributes": [
+        {
+         "key": "http.route",
+         "value": {
+          "stringValue": "/rates"
+         }
+        }
+       ],
+       "parentSpanId": "000000050000002c"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

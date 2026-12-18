@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\Seamline.Discovery\Seamline.Discovery.csproj" />
     <ProjectReference Include="..\..\src\Seamline.Drift\Seamline.Drift.csproj" />
     <ProjectReference Include="..\..\src\Seamline.Governance\Seamline.Governance.csproj" />
+    <ProjectReference Include="..\..\src\Seamline.Runtime\Seamline.Runtime.csproj" />
     <ProjectReference Include="..\..\src\Seamline.Analysis.DotNet\Seamline.Analysis.DotNet.csproj" />
   </ItemGroup>
 </Project>
