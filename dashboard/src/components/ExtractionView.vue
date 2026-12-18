@@ -2,6 +2,7 @@
 import type { ExtractionReport } from '../model/types'
 import SeverityBadge from './SeverityBadge.vue'
 import DistributedImpactView from './DistributedImpactView.vue'
+import MigrationPlanView from './MigrationPlanView.vue'
 
 defineProps<{ report: ExtractionReport; selected: string | null }>()
 const emit = defineEmits<{ select: [id: string] }>()
@@ -28,6 +29,11 @@ const ownership = { shared: 'Shared', moves_with_module: 'Moves with module', st
         </button>
       </li>
     </ul>
+
+    <details v-if="report.plan" class="plan" open>
+      <summary><strong>Migration plan</strong> <span class="muted">readiness {{ report.plan.readiness.score }}/100, {{ report.plan.steps.length }} steps</span></summary>
+      <MigrationPlanView :plan="report.plan" :selected="selected" @select="(id) => emit('select', id)" />
+    </details>
 
     <DistributedImpactView v-if="report.distributed" :impact="report.distributed" :service="report.module" />
 
@@ -98,6 +104,17 @@ h4 {
 .findings button {
   width: 100%;
   text-align: left;
+}
+
+.plan {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.plan summary {
+  cursor: pointer;
 }
 
 .grid {
