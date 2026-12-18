@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
 using Seamline.Distributed;
+using Seamline.Drift;
 using Seamline.Findings;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
@@ -301,6 +302,49 @@ public sealed class SeamlineTools(SnapshotStore store)
             Outbound = report.Outbound.Take(Clamp(limit)),
         });
     }
+
+    [McpServerTool(Name = "diff_snapshots", Title = "Architecture drift", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Compares two snapshots and reports architectural drift: project and namespace dependencies added or removed, new table access, findings and cycles introduced or resolved, coupling changes per project, and projects, namespaces, types and tables added or removed. Defaults to the latest snapshot against the one before it.")]
+    public string DiffSnapshots(
+        [Description("Snapshot id to compare from. Defaults to the snapshot before head.")] string? @base = null,
+        [Description("Snapshot id to compare to. Defaults to the latest.")] string? head = null,
+        [Description("Maximum number of items per list.")] int limit = 50)
+    {
+        var after = Load(head);
+        Snapshot before;
+        try
+        {
+            before = @base is null
+                ? store.Load(store.List().FirstOrDefault(m => m.SnapshotId != after.Manifest.SnapshotId && m.CreatedAt <= after.Manifest.CreatedAt)?.SnapshotId
+                    ?? throw new SnapshotNotFoundException("There is only one snapshot, so there is nothing to compare with."))
+                : store.Load(@base);
+        }
+        catch (SnapshotNotFoundException ex)
+        {
+            throw new McpException(ex.Message);
+        }
+
+        var report = DriftAnalyzer.Compare(State(before), State(after));
+        var n = Clamp(limit);
+        return Serialize(new
+        {
+            Base = report.Base.SnapshotId,
+            Head = report.Head.SnapshotId,
+            report.Summary,
+            AddedDependencies = report.AddedDependencies.Take(n),
+            RemovedDependencies = report.RemovedDependencies.Take(n),
+            AddedTableAccess = report.AddedTableAccess.Take(n),
+            NewFindings = report.NewFindings.Take(n),
+            ResolvedFindings = report.ResolvedFindings.Take(n),
+            MetricChanges = report.MetricChanges.Take(n),
+            AddedElements = report.AddedElements.Take(n),
+            RemovedElements = report.RemovedElements.Take(n),
+            report.Notes,
+        });
+    }
+
+    private static SnapshotState State(Snapshot snapshot) =>
+        new(snapshot.Manifest.SnapshotId, snapshot.Manifest.Input, snapshot.Manifest.CreatedAt, snapshot.Graph, snapshot.Findings.Findings, snapshot.Coverage);
 
     private static double Positive(double value, string name) =>
         value > 0 ? value : throw new McpException($"{name} must be greater than zero.");

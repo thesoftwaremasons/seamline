@@ -194,6 +194,7 @@ From a clone of this repository, use `"command": "dotnet"` with `"args": ["run",
 | `explain_dependency` | The concrete call sites behind "A depends on B", with loop and transaction context |
 | `get_metrics` | Ca, Ce, I, A and D per project or namespace; fan-in and fan-out per type |
 | `assess_extraction` | What breaks if a project or namespace becomes its own service, including latency, availability and blast radius under assumptions you can override |
+| `diff_snapshots` | Architectural drift between two snapshots |
 | `list_snapshots` | Snapshots available, newest first |
 
 Every tool takes an optional `snapshot` id and defaults to the latest one.
@@ -243,7 +244,7 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | `seamline check` found new findings at or above `--fail-on` |
+| 1 | `seamline check` found new findings at or above `--fail-on`, or `seamline diff --fail-on-drift` found drift |
 | 3 | Analysis failed |
 | 4 | Usage error |
 | 130 | Cancelled |
@@ -257,8 +258,9 @@ Two runs on the same input produce byte-identical `graph.json` and `findings.jso
 | `Seamline.Findings` | Rules that turn the graph into findings with severity, confidence and evidence |
 | `Seamline.Distributed` | Latency, availability and blast-radius model for a set of components that talk over a network |
 | `Seamline.Migration` | Extraction impact analysis for a proposed service boundary |
+| `Seamline.Drift` | Comparison of two snapshots: dependencies, table access, findings, cycles, coupling and elements |
 | `Seamline.Mcp` | Read-only MCP server over saved snapshots |
-| `Seamline.Cli` | The `seamline` command: `analyze` and `mcp` |
+| `Seamline.Cli` | The `seamline` command: `analyze`, `check`, `diff`, `history`, `dashboard` and `mcp` |
 | `dashboard/` | Vue 3 + Cytoscape.js snapshot explorer |
 
 Engines only see the graph, so another language adapter can feed the same rules.

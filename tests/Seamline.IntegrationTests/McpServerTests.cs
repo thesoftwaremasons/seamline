@@ -49,7 +49,7 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["assess_extraction", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
+            ["assess_extraction", "diff_snapshots", "explain_dependency", "find_nodes", "get_dependencies", "get_finding", "get_metrics", "get_overview", "list_findings", "list_snapshots"],
             tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.All(tools, t =>
         {
@@ -127,6 +127,18 @@ public sealed class McpServerTests(SnapshotFixture snapshot) : IClassFixture<Sna
         var kinds = dependencies.RootElement.GetProperty("dependencies").EnumerateArray().Select(d => d.GetProperty("node").GetProperty("kind").GetString()).Distinct().ToList();
         Assert.DoesNotContain("method", kinds);
         Assert.Contains(dependencies.RootElement.GetProperty("dependencies").EnumerateArray(), d => d.GetProperty("node").GetProperty("name").GetString() == "Shop.Inventory");
+    }
+
+    [Fact]
+    public async Task Drift_needs_two_snapshots_and_compares_one_with_itself_cleanly()
+    {
+        var client = await ConnectAsync();
+        var single = await client.CallToolAsync("diff_snapshots", new Dictionary<string, object?>(), cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(single.IsError);
+
+        var id = snapshot.Result.Snapshot.Id;
+        using var same = await CallAsync("diff_snapshots", new() { ["base"] = id, ["head"] = id });
+        Assert.False(same.RootElement.GetProperty("summary").GetProperty("hasStructuralDrift").GetBoolean());
     }
 
     [Fact]
