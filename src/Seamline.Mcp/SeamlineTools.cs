@@ -5,6 +5,7 @@ using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Drift;
 using Seamline.Findings;
+using Seamline.Governance;
 using Seamline.Graph.Model;
 using Seamline.Graph.Serialization;
 using Seamline.Migration;

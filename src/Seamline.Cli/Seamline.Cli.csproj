@@ -28,5 +28,6 @@
     <ProjectReference Include="..\Seamline.Analysis.DotNet\Seamline.Analysis.DotNet.csproj" />
     <ProjectReference Include="..\Seamline.Migration\Seamline.Migration.csproj" />
     <ProjectReference Include="..\Seamline.Mcp\Seamline.Mcp.csproj" />
+    <ProjectReference Include="..\Seamline.Governance\Seamline.Governance.csproj" />
   </ItemGroup>
 </Project>

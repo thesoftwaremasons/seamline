@@ -119,6 +119,11 @@ var checkSnapshot = new Option<string?>("--snapshot") { Description = "The snaps
 var failOn = new Option<string>("--fail-on") { Description = "Lowest severity that fails the check.", DefaultValueFactory = _ => "major" };
 failOn.AcceptOnlyFromAmong("info", "minor", "major", "critical");
 var baseline = new Option<string?>("--baseline") { Description = "A findings.json, or a snapshot folder, whose findings are accepted. Only new findings fail the check." };
+var policy = new Option<string?>("--policy")
+{
+    Description = "A YAML or JSON architecture policy. Its rules are evaluated against the snapshot and their violations count like findings.",
+};
+var sarif = new Option<string?>("--sarif") { Description = "Also write every finding and policy violation to this file as SARIF 2.1.0, for code scanning." };
 var checkFormat = new Option<string>("--format") { Description = "Console output format.", DefaultValueFactory = _ => "text" };
 checkFormat.AcceptOnlyFromAmong("text", "json");
 var checkNoColor = new Option<bool>("--no-color") { Description = "Plain text output without colors or styling." };
@@ -128,6 +133,8 @@ var check = new Command("check", "Fail (exit code 1) when the latest snapshot ha
     checkSnapshot,
     failOn,
     baseline,
+    policy,
+    sarif,
     checkFormat,
     checkNoColor,
 };
@@ -136,6 +143,8 @@ check.SetAction((result, _) => CheckCommand.RunAsync(
     result.GetValue(checkSnapshot),
     result.GetValue(failOn)!,
     result.GetValue(baseline),
+    result.GetValue(policy),
+    result.GetValue(sarif),
     result.GetValue(checkFormat) == "json",
     result.GetValue(checkNoColor) || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"))));
 

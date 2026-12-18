@@ -6,6 +6,7 @@
     <Project Path="src/Seamline.Distributed/Seamline.Distributed.csproj" />
     <Project Path="src/Seamline.Drift/Seamline.Drift.csproj" />
     <Project Path="src/Seamline.Findings/Seamline.Findings.csproj" />
+    <Project Path="src/Seamline.Governance/Seamline.Governance.csproj" />
     <Project Path="src/Seamline.Graph/Seamline.Graph.csproj" />
     <Project Path="src/Seamline.Mcp/Seamline.Mcp.csproj" />
     <Project Path="src/Seamline.Migration/Seamline.Migration.csproj" />
