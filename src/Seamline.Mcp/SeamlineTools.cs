@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Text.Json;
+using Seamline.Discovery;
 using Seamline.Distributed;
 using Seamline.Drift;
 using Seamline.Findings;
@@ -303,48 +304,64 @@ public sealed class SeamlineTools(SnapshotStore store)
         });
     }
 
-    [McpServerTool(Name = "diff_snapshots", Title = "Architecture drift", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Compares two snapshots and reports architectural drift: project and namespace dependencies added or removed, new table access, findings and cycles introduced or resolved, coupling changes per project, and projects, namespaces, types and tables added or removed. Defaults to the latest snapshot against the one before it.")]
-    public string DiffSnapshots(
-        [Description("Snapshot id to compare from. Defaults to the snapshot before head.")] string? @base = null,
-        [Description("Snapshot id to compare to. Defaults to the latest.")] string? head = null,
-        [Description("Maximum number of items per list.")] int limit = 50)
+    [McpServerTool(Name = "get_candidate_boundaries", Title = "Candidate module boundaries", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Suggests candidate module or service boundaries by clustering types (Louvain) on code dependencies, shared tables and, when the snapshot was analysed with --history, files that change together in git. For each candidate: cohesion, core types, namespaces, tables it owns or shares, and which candidates it depends on. Also lists namespaces split across candidates and coarser or finer alternatives. Pass candidate to list its member types. These are technical boundaries to discuss, not validated bounded contexts.")]
+    public string GetCandidateBoundaries(
+        [Description("Name of one candidate to describe in full, including its member types.")] string? candidate = null,
+        [Description("Granularity; lower gives fewer, larger candidates. When set, boundaries are recomputed from the graph without git history.")] double? resolution = null,
+        [Description(SnapshotParameter)] string? snapshot = null)
     {
-        var after = Load(head);
-        Snapshot before;
-        try
+        var s = Load(snapshot);
+        var stored = Path.Combine(s.Directory, "boundaries.json");
+        BoundaryReport report;
+        if (resolution is null && File.Exists(stored))
         {
-            before = @base is null
-                ? store.Load(store.List().FirstOrDefault(m => m.SnapshotId != after.Manifest.SnapshotId && m.CreatedAt <= after.Manifest.CreatedAt)?.SnapshotId
-                    ?? throw new SnapshotNotFoundException("There is only one snapshot, so there is nothing to compare with."))
-                : store.Load(@base);
+            using var stream = File.OpenRead(stored);
+            report = JsonSerializer.Deserialize<BoundaryReport>(stream, SeamlineJson.Options)
+                ?? throw new McpException("boundaries.json is empty.");
         }
-        catch (SnapshotNotFoundException ex)
+        else
         {
-            throw new McpException(ex.Message);
+            var value = resolution ?? 1.0;
+            if (value is <= 0 or > 10)
+            {
+                throw new McpException("resolution must be greater than 0 and at most 10.");
+            }
+
+            report = BoundaryDiscovery.Discover(s.Graph, s.Manifest.SnapshotId, options: new DiscoveryOptions(value));
         }
 
-        var report = DriftAnalyzer.Compare(State(before), State(after));
-        var n = Clamp(limit);
+        if (candidate is not null)
+        {
+            return Serialize(report.Candidates.FirstOrDefault(c => string.Equals(c.Name, candidate, StringComparison.OrdinalIgnoreCase))
+                ?? throw new McpException($"No candidate named '{candidate}'. Candidates: {string.Join(", ", report.Candidates.Select(c => c.Name))}."));
+        }
+
         return Serialize(new
         {
-            Base = report.Base.SnapshotId,
-            Head = report.Head.SnapshotId,
-            report.Summary,
-            AddedDependencies = report.AddedDependencies.Take(n),
-            RemovedDependencies = report.RemovedDependencies.Take(n),
-            AddedTableAccess = report.AddedTableAccess.Take(n),
-            NewFindings = report.NewFindings.Take(n),
-            ResolvedFindings = report.ResolvedFindings.Take(n),
-            MetricChanges = report.MetricChanges.Take(n),
-            AddedElements = report.AddedElements.Take(n),
-            RemovedElements = report.RemovedElements.Take(n),
-            report.Notes,
+            report.Resolution,
+            report.Modularity,
+            report.Inputs,
+            Candidates = report.Candidates.Select(c => new
+            {
+                c.Name,
+                c.Types,
+                c.Cohesion,
+                c.Confidence,
+                c.Core,
+                c.Namespaces,
+                c.Tables,
+                c.SharedTables,
+                c.DependsOn,
+                c.UsedBy,
+            }),
+            Unclustered = report.Unclustered.Select(m => m.Name),
+            report.NamespaceSplits,
+            report.SharedTables,
+            report.Alternatives,
+            report.Caveat,
         });
     }
-
-    private static SnapshotState State(Snapshot snapshot) =>
-        new(snapshot.Manifest.SnapshotId, snapshot.Manifest.Input, snapshot.Manifest.CreatedAt, snapshot.Graph, snapshot.Findings.Findings, snapshot.Coverage);
 
     private static double Positive(double value, string name) =>
         value > 0 ? value : throw new McpException($"{name} must be greater than zero.");
