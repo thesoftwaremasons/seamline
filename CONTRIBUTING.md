@@ -65,7 +65,7 @@ Tools in `Seamline.Mcp` read snapshots and nothing else. They must not analyze, 
 
 ## Releasing
 
-Push a tag such as `v0.1.0`. The release workflow builds the dashboard, runs the tests, packs the `seamline` tool with the dashboard bundled, smoke-tests the installed tool, attaches the package to a GitHub release and, when the `NUGET_API_KEY` secret is set, publishes it to nuget.org.
+Push a tag such as `v0.1.0`. The release workflow builds the dashboard, runs the tests, packs the `seamline` tool with the dashboard bundled, smoke-tests the installed tool, attaches the packages to a GitHub release and publishes them to nuget.org with NuGet trusted publishing, so no API key is stored in the repository. The nuget.org trusted publishing policy must name this repository and `release.yml`.
 
 ## Developer Certificate of Origin
 
