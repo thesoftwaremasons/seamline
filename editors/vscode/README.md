@@ -39,3 +39,5 @@ Severity maps to critical → error, major → warning, minor → information, i
 | `seamline.analyzeOnSave` | `false` | Analyze again when a C# file is saved |
 
 The extension never runs repository code itself. `seamline analyze` reads code in safe mode unless you turn on `seamline.trust`.
+
+`seamline.command`, `seamline.trust`, `seamline.extraArguments` and `seamline.analyzeOnSave` are read from your user settings only, so a repository's `.vscode/settings.json` cannot change what runs. In an untrusted workspace Seamline shows findings from saved snapshots but does not run `seamline analyze` or the dashboard.
