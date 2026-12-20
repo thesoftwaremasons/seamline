@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 
@@ -16,12 +17,12 @@ internal sealed class SafePackageResolver
     private readonly string _nugetCache;
     private readonly Dictionary<string, IReadOnlyList<string>> _resolved = new(StringComparer.OrdinalIgnoreCase);
 
-    public SafePackageResolver(bool download, string? cacheDirectory = null)
+    public SafePackageResolver(bool download, string? cacheDirectory = null, string? nugetCacheDirectory = null)
     {
         _http = download ? new HttpClient { Timeout = TimeSpan.FromSeconds(60) } : null;
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         _cache = cacheDirectory ?? Path.Combine(home, ".seamline", "packages");
-        _nugetCache = Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? Path.Combine(home, ".nuget", "packages");
+        _nugetCache = nugetCacheDirectory ?? Environment.GetEnvironmentVariable("NUGET_PACKAGES") ?? Path.Combine(home, ".nuget", "packages");
     }
 
     public List<string> Missing { get; } = [];
@@ -36,6 +37,12 @@ internal sealed class SafePackageResolver
             var package = pending.Dequeue();
             if (!visited.Add(package.Id))
             {
+                continue;
+            }
+
+            if (!PackageIdentity.IsValid(package.Id, package.Version))
+            {
+                Missing.Add($"{package.Id} {package.Version} (not a valid package id or version)");
                 continue;
             }
 
@@ -69,8 +76,8 @@ internal sealed class SafePackageResolver
         var key = $"{package.Id}/{package.Version}";
         foreach (var root in new[] { _nugetCache, _cache })
         {
-            var candidate = Path.Combine(root, package.Id.ToLowerInvariant(), package.Version.ToLowerInvariant());
-            if (Directory.Exists(candidate))
+            var candidate = PackageDirectory(root, package);
+            if (candidate is not null && Directory.Exists(candidate))
             {
                 return candidate;
             }
@@ -83,7 +90,12 @@ internal sealed class SafePackageResolver
     {
         var id = package.Id.ToLowerInvariant();
         var version = package.Version.ToLowerInvariant();
-        var target = Path.Combine(_cache, id, version);
+        var target = PackageDirectory(_cache, package);
+        if (target is null)
+        {
+            return null;
+        }
+
         try
         {
             using var response = _http!.GetAsync(new Uri($"https://api.nuget.org/v3-flatcontainer/{id}/{version}/{id}.{version}.nupkg")).GetAwaiter().GetResult();
@@ -124,6 +136,13 @@ internal sealed class SafePackageResolver
             Missing.Add($"{key} ({ex.GetType().Name})");
             return null;
         }
+    }
+
+    private static string? PackageDirectory(string root, PackageRequest package)
+    {
+        var full = Path.GetFullPath(root);
+        var directory = Path.GetFullPath(Path.Combine(full, package.Id.ToLowerInvariant(), package.Version.ToLowerInvariant()));
+        return directory.StartsWith(Path.TrimEndingDirectorySeparator(full) + Path.DirectorySeparatorChar, StringComparison.Ordinal) ? directory : null;
     }
 
     private static bool IsMetadataEntry(ZipArchiveEntry entry) =>
@@ -198,6 +217,17 @@ internal sealed class SafePackageResolver
     };
 
     public static string LowerBound(string range) => PackageVersionRange.LowerBound(range);
+}
+
+public static partial class PackageIdentity
+{
+    public static bool IsValid(string id, string version) => id.Length <= 100 && Id().IsMatch(id) && version.Length <= 64 && Version().IsMatch(version);
+
+    [GeneratedRegex(@"^[A-Za-z0-9_]+(?:[.-][A-Za-z0-9_]+)*$")]
+    private static partial Regex Id();
+
+    [GeneratedRegex(@"^[0-9]+(?:\.[0-9]+){0,3}(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$")]
+    private static partial Regex Version();
 }
 
 public static class PackageVersionRange

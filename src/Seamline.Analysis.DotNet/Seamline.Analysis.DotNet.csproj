@@ -6,6 +6,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Seamline.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Seamline.Graph\Seamline.Graph.csproj" />
   </ItemGroup>
 </Project>
