@@ -20,6 +20,13 @@
     "workspaceContains:**/*.slnx",
     "workspaceContains:**/.seamline/latest.json"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode Seamline shows findings from saved snapshots but does not run seamline analyze or the dashboard.",
+      "restrictedConfigurations": ["seamline.command", "seamline.target", "seamline.trust", "seamline.extraArguments", "seamline.analyzeOnSave"]
+    }
+  },
   "contributes": {
     "commands": [
       { "command": "seamline.analyze", "title": "Analyze the solution", "category": "Seamline" },
@@ -32,7 +39,8 @@
         "seamline.command": {
           "type": "string",
           "default": "seamline",
-          "markdownDescription": "The `seamline` command. Install it with `dotnet tool install --global Seamline`, or give a full path."
+          "markdownDescription": "The `seamline` command. Install it with `dotnet tool install --global Seamline`, or give a full path.",
+          "scope": "machine"
         },
         "seamline.target": {
           "type": "string",
@@ -42,18 +50,21 @@
         "seamline.trust": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "Pass `--trust`, which evaluates MSBuild and runs build logic from the repository. Only for code you would build anyway."
+          "markdownDescription": "Pass `--trust`, which evaluates MSBuild and runs build logic from the repository. Only for code you would build anyway.",
+          "scope": "machine"
         },
         "seamline.extraArguments": {
           "type": "array",
           "items": { "type": "string" },
           "default": [],
-          "markdownDescription": "More arguments for `seamline analyze`, for example `[\"--extract\", \"Shop.Inventory\", \"--history\"]`."
+          "markdownDescription": "More arguments for `seamline analyze`, for example `[\"--extract\", \"Shop.Inventory\", \"--history\"]`.",
+          "scope": "machine"
         },
         "seamline.analyzeOnSave": {
           "type": "boolean",
           "default": false,
-          "description": "Analyze again when a C# file is saved."
+          "description": "Analyze again when a C# file is saved.",
+          "scope": "machine"
         }
       }
     }

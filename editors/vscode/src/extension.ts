@@ -1,6 +1,7 @@
 import { ChildProcess, spawn } from 'child_process';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { userValue } from './settings';
 import { describe, findSnapshotFolders, loadSnapshot, parseDashboardAddress, Problem, Severity, Span } from './snapshot';
 
 const rulesHelp = vscode.Uri.parse('https://github.com/thesoftwaremasons/seamline#rules');
@@ -31,7 +32,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('seamline.refresh', reload),
     vscode.commands.registerCommand('seamline.openDashboard', openDashboard),
     vscode.workspace.onDidSaveTextDocument(document => {
-      if (document.languageId === 'csharp' && settings().get<boolean>('analyzeOnSave')) {
+      if (document.languageId === 'csharp' && userSetting('analyzeOnSave', false)) {
         void analyze();
       }
     }),
@@ -46,6 +47,22 @@ export function deactivate(): void {
 
 function settings(): vscode.WorkspaceConfiguration {
   return vscode.workspace.getConfiguration('seamline');
+}
+
+function userSetting<T>(name: string, fallback: T): T {
+  return userValue(settings().inspect<T>(name), fallback);
+}
+
+function command(): string {
+  return userSetting('command', 'seamline') || 'seamline';
+}
+
+function requireTrust(): boolean {
+  if (!vscode.workspace.isTrusted) {
+    void vscode.window.showWarningMessage('Seamline runs only in trusted workspaces. Trust this folder to analyze it or open the dashboard.');
+  }
+
+  return vscode.workspace.isTrusted;
 }
 
 function workspaceFolder(): string | undefined {
@@ -125,6 +142,10 @@ async function analyze(): Promise<void> {
     return running;
   }
 
+  if (!requireTrust()) {
+    return;
+  }
+
   const folder = workspaceFolder();
   if (!folder) {
     void vscode.window.showWarningMessage('Open a folder with a .NET solution first.');
@@ -132,7 +153,7 @@ async function analyze(): Promise<void> {
   }
 
   const target = settings().get<string>('target') || '.';
-  const args = ['analyze', path.resolve(folder, target), '--no-color', ...(settings().get<boolean>('trust') ? ['--trust'] : []), ...(settings().get<string[]>('extraArguments') ?? [])];
+  const args = ['analyze', path.resolve(folder, target), '--no-color', ...(userSetting('trust', false) ? ['--trust'] : []), ...userSetting<string[]>('extraArguments', [])];
   running = Promise.resolve(vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Seamline: analyzing' }, () => run(args, folder)))
     .then(
       code => {
@@ -147,7 +168,7 @@ async function analyze(): Promise<void> {
         reload();
       },
       (error: Error) => {
-        void vscode.window.showErrorMessage(`Could not run '${settings().get<string>('command')}': ${error.message}. Install it with 'dotnet tool install --global Seamline' or set seamline.command.`);
+        void vscode.window.showErrorMessage(`Could not run '${command()}': ${error.message}. Install it with 'dotnet tool install --global Seamline' or set seamline.command.`);
       },
     )
     .finally(() => {
@@ -158,8 +179,8 @@ async function analyze(): Promise<void> {
 
 function run(args: string[], cwd: string): Promise<number> {
   return new Promise((resolve, reject) => {
-    output.appendLine(`> ${settings().get<string>('command')} ${args.join(' ')}`);
-    const child = spawn(settings().get<string>('command') || 'seamline', args, { cwd, env: { ...process.env, NO_COLOR: '1' } });
+    output.appendLine(`> ${command()} ${args.join(' ')}`);
+    const child = spawn(command(), args, { cwd, env: { ...process.env, NO_COLOR: '1' } });
     child.stdout.on('data', chunk => output.append(chunk.toString()));
     child.stderr.on('data', chunk => output.append(chunk.toString()));
     child.on('error', reject);
@@ -170,6 +191,10 @@ function run(args: string[], cwd: string): Promise<number> {
 async function openDashboard(): Promise<void> {
   if (dashboard) {
     dashboard.panel.reveal();
+    return;
+  }
+
+  if (!requireTrust()) {
     return;
   }
 
@@ -186,7 +211,7 @@ async function openDashboard(): Promise<void> {
     return;
   }
 
-  const child = spawn(settings().get<string>('command') || 'seamline', ['dashboard', seamline, '--no-open'], { cwd: folder });
+  const child = spawn(command(), ['dashboard', seamline, '--no-open'], { cwd: folder });
   let buffered = '';
   const address = await new Promise<string | undefined>(resolve => {
     const timer = setTimeout(() => resolve(undefined), 15000);
